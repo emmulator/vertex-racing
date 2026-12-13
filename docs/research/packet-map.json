@@ -1,0 +1,35 @@
+{
+ "cx": {
+  "median": 129.0,
+  "p10": 126.9,
+  "p90": 135.1
+ },
+ "cy": {
+  "median": 111.0,
+  "p10": 109.9,
+  "p90": 112.0
+ },
+ "f1_at_fit": {
+  "median": 0.5763,
+  "p10": 0.5305
+ },
+ "f1_at_fixed": {
+  "median": 0.5034,
+  "p10": 0.4539
+ },
+ "notes": [
+  "Scene k is race frame 4k+3; only scenes with packets and a non-empty edge image are scored.",
+  "Per-scene grid: s in 0.85..1.15 step 0.01, cx in 118..138 step 1, cy in 95..120 step 1; the map is x_px = cx + s*x_word, y_px = cy - s*y_word.",
+  "The metric is packet_render_check's dedithered flat-colour boundaries in the 3D viewport: e = rendered packet edges masked to the viewport, b = frame boundaries, X = |e & dilate1(b)|, Ne = |e|, Nb = |b|, F1 = 2*X/(Ne+Nb).",
+  "Packet outlines are drawn in log (painter's) order as closed polylines; a per-scale canvas covers every shift, so integer translations give the exact frame-space edge image without re-rendering per grid point.",
+  "f1_at_fixed is the same metric at s=1, cx=128, cy=107 for every scene; that point is inside the grid, so f1_at_fit is never below it.",
+  "scenes_at_bound counts scenes whose best s, cx or cy lies on a search boundary (s 0.85/1.15, cx 118/138, cy 95/120)."
+ ],
+ "s": {
+  "median": 1.01,
+  "p10": 0.98,
+  "p90": 1.06
+ },
+ "scenes": 150,
+ "scenes_at_bound": 15
+}

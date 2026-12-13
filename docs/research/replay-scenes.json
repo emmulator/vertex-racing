@@ -1,0 +1,116 @@
+{
+ "file_bytes": 586562,
+ "notes": [
+  "Little-endian header: magic VRS1, u16 scene count 150, u8 threshold count 4, thresholds 0,4,16,64, then a u32 offset table indexed [scene][threshold].",
+  "Each block is a u16 polyline count; each polyline is a u8 point count (2..255) followed by that many (u8 x, u8 y) screen pixels, x 0..255, y 0..223, y down.",
+  "A polyline's first point is the blanked move and every further point is one stroke, so an N-point polyline draws N-1 strokes.",
+  "Scene k is race frames 4k..4k+3; the 150 scenes come from local/svp/pmwrites.npz through render_packets.load_all_packets.",
+  "Back faces: only polygons whose mapped, unclipped shoelace signed area (screen pixels, y down) is below -1e-9 are used; back-facing and edge-on polygons draw nothing and occlude nothing.",
+  "Visible parts: each maximal run of uncovered edge_samples() samples is cut at its first and last sample, rounded to pixels with the existing _pixel; same-pixel segments and exact duplicate pixel pairs (unordered, first kept) are dropped.",
+  "Chains use the greedy rule on the rounded pixel endpoints; the final order repeatedly takes the remaining chain with the nearest end from (128,112), reversing a chain whose last point is nearer.",
+  "Chains longer than 255 points are split into overlapping pieces that repeat the split vertex, so the stroke count is unchanged.",
+  "lit_px is the sum of stroke lengths per scene; blank_px is the sum of blanked-move lengths from (128,112) through the block in file order, both in screen pixels.",
+  "Coordinates are rounded to the nearest pixel and clamped to 0..255 / 0..223 after clipping."
+ ],
+ "per_threshold": [
+  {
+   "blank_px": {
+    "max": 1697.444,
+    "mean": 1130.2395
+   },
+   "lit_px": {
+    "max": 6277.3013,
+    "mean": 4974.2279
+   },
+   "min_area_px": 0,
+   "points": {
+    "max": 787,
+    "mean": 590.6067
+   },
+   "polylines": {
+    "max": 190,
+    "mean": 136.7467
+   },
+   "strokes": {
+    "max": 597,
+    "mean": 453.86
+   }
+  },
+  {
+   "blank_px": {
+    "max": 1566.0447,
+    "mean": 1081.9499
+   },
+   "lit_px": {
+    "max": 5911.7383,
+    "mean": 4648.4893
+   },
+   "min_area_px": 4,
+   "points": {
+    "max": 693,
+    "mean": 508.0267
+   },
+   "polylines": {
+    "max": 173,
+    "mean": 123.7133
+   },
+   "strokes": {
+    "max": 520,
+    "mean": 384.3133
+   }
+  },
+  {
+   "blank_px": {
+    "max": 1565.8596,
+    "mean": 1025.6492
+   },
+   "lit_px": {
+    "max": 5489.573,
+    "mean": 4175.1523
+   },
+   "min_area_px": 16,
+   "points": {
+    "max": 562,
+    "mean": 397.64
+   },
+   "polylines": {
+    "max": 150,
+    "mean": 103.08
+   },
+   "strokes": {
+    "max": 414,
+    "mean": 294.56
+   }
+  },
+  {
+   "blank_px": {
+    "max": 1218.5078,
+    "mean": 866.0674
+   },
+   "lit_px": {
+    "max": 4312.0358,
+    "mean": 3357.3976
+   },
+   "min_area_px": 64,
+   "points": {
+    "max": 363,
+    "mean": 232.8133
+   },
+   "polylines": {
+    "max": 103,
+    "mean": 64.6267
+   },
+   "strokes": {
+    "max": 260,
+    "mean": 168.1867
+   }
+  }
+ ],
+ "scenes": 150,
+ "thresholds": [
+  0,
+  4,
+  16,
+  64
+ ]
+}

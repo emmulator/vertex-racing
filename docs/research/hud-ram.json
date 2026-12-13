@@ -1,0 +1,146 @@
+{
+  "frames_read": {
+    "position": 600,
+    "speed": 600,
+    "time": 600
+  },
+  "glyph_classes": 10,
+  "notes": "HUD digits read from local/svp/frames600.npy on the (238,238,0) colour mask; 6x14 cells at fixed screen positions (position y=23 x=9,17; time y=31 x=121,129; speed y=185 x=9,17,25). 10 glyph classes were labelled 0-9 from the countdown sequence anchored at frame 103 = 72 (the two-digit countdown falls by 1 at each glyph pair change, 74->64 over frames 0-599). Search: every work-RAM address as u8, u16_be, 1-byte BCD and 2-byte BCD, lags 0..8; lag L compares picture frame k with RAM frame k-L (RAM leading the picture), denominator = confident readings with k>=L. Each best match fraction is 1.0000. The u16_be candidate at address-1 is the same zero-extended 16-bit word as the u8 candidate; position has several byte copies. Lower candidates are lag variants or near-noise addresses.",
+  "position": {
+    "best": {
+      "address": "0xFF9029",
+      "encoding": "u8",
+      "lag_frames": 6,
+      "match_fraction": 1.0
+    },
+    "candidates": [
+      {
+        "address": "0xFF9029",
+        "encoding": "u8",
+        "lag_frames": 6,
+        "match_fraction": 1.0
+      },
+      {
+        "address": "0xFFD304",
+        "encoding": "u8",
+        "lag_frames": 6,
+        "match_fraction": 1.0
+      },
+      {
+        "address": "0xFFD30C",
+        "encoding": "u8",
+        "lag_frames": 6,
+        "match_fraction": 1.0
+      },
+      {
+        "address": "0xFF9028",
+        "encoding": "u16_be",
+        "lag_frames": 6,
+        "match_fraction": 1.0
+      },
+      {
+        "address": "0xFFD303",
+        "encoding": "u16_be",
+        "lag_frames": 6,
+        "match_fraction": 1.0
+      }
+    ]
+  },
+  "readings": {
+    "position": {
+      "distinct": 8,
+      "max": 12,
+      "min": 5
+    },
+    "speed": {
+      "distinct": 99,
+      "max": 232,
+      "min": 59
+    },
+    "time": {
+      "distinct": 11,
+      "max": 74,
+      "min": 64
+    }
+  },
+  "speed": {
+    "best": {
+      "address": "0xFF9005",
+      "encoding": "u8",
+      "lag_frames": 6,
+      "match_fraction": 1.0
+    },
+    "candidates": [
+      {
+        "address": "0xFF9005",
+        "encoding": "u8",
+        "lag_frames": 6,
+        "match_fraction": 1.0
+      },
+      {
+        "address": "0xFF9004",
+        "encoding": "u16_be",
+        "lag_frames": 6,
+        "match_fraction": 1.0
+      },
+      {
+        "address": "0xFF9005",
+        "encoding": "u8",
+        "lag_frames": 7,
+        "match_fraction": 0.7673
+      },
+      {
+        "address": "0xFF9004",
+        "encoding": "u16_be",
+        "lag_frames": 7,
+        "match_fraction": 0.7673
+      },
+      {
+        "address": "0xFF9005",
+        "encoding": "u8",
+        "lag_frames": 5,
+        "match_fraction": 0.7664
+      }
+    ]
+  },
+  "time": {
+    "best": {
+      "address": "0xFFD055",
+      "encoding": "u8",
+      "lag_frames": 2,
+      "match_fraction": 1.0
+    },
+    "candidates": [
+      {
+        "address": "0xFFD055",
+        "encoding": "u8",
+        "lag_frames": 2,
+        "match_fraction": 1.0
+      },
+      {
+        "address": "0xFFD054",
+        "encoding": "u16_be",
+        "lag_frames": 2,
+        "match_fraction": 1.0
+      },
+      {
+        "address": "0xFFD055",
+        "encoding": "u8",
+        "lag_frames": 1,
+        "match_fraction": 0.9833
+      },
+      {
+        "address": "0xFFD054",
+        "encoding": "u16_be",
+        "lag_frames": 1,
+        "match_fraction": 0.9833
+      },
+      {
+        "address": "0xFFD055",
+        "encoding": "u8",
+        "lag_frames": 3,
+        "match_fraction": 0.9832
+      }
+    ]
+  }
+}

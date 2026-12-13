@@ -1,0 +1,513 @@
+{
+  "distinct_bytes_total": 37042,
+  "distinct_total": 17,
+  "menu": {
+    "dac_active_seconds": 5.9638,
+    "dac_writes": 39483,
+    "distinct_sounds": 12,
+    "frames": 1820,
+    "loop_seconds": [],
+    "looped_runs": 0,
+    "notes": [
+      "DAC writes are YM part-I data-port writes after an address-port write of 0x2A.",
+      "A run ends at a gap longer than 20 ms or at any DAC-enable (0x2B bit 7) transition.",
+      "rate_hz per run is (samples-1)/(last-first timestamp); window stats cover all runs, including DAC-disabled idle runs.",
+      "looped_runs counts runs longer than 1 s whose shortest period p <= N/2 reaches 90% byte equality."
+    ],
+    "rate_hz": {
+      "max": 7507.7949,
+      "median": 6649.6883,
+      "min": 615.457
+    },
+    "run_seconds": {
+      "max": 0.9077,
+      "median": 0.0672,
+      "min": 0.0045
+    },
+    "runs": 45,
+    "window_seconds": 30.3724,
+    "writes_in_distinct_fraction": 1.0
+  },
+  "notes": [
+    "Cycles are master-clock cycles: 896,040 per NTSC frame (3420 MCYCLES_PER_LINE x 262 lines), 53,693,175 Hz.",
+    "The largest per-frame cycle value in the log is about 896,205, confirming the 896,040-cycles/frame unit with frame overrun.",
+    "Each DAC data write is one 8-bit sample; the WAVs store it as 16-bit signed PCM ((byte-128)*256) at the sound's measured rate rounded to whole Hz.",
+    "Runs are grouped into one distinct sound when their byte sequences are identical or one is a prefix of another (transitive closure).",
+    "A shorter prefix of a longer sound is a truncated occurrence, not a separate sound; the longest run supplies the stored bytes.",
+    "Some DAC-disabled runs are constant center/idle values; they are still runs because every DAC write belongs to a run, so writes_in_distinct_fraction is 1.0.",
+    "distinct_bytes_total is the sum of the stored 8-bit sample counts; storage_bytes.pcm16_32k resamples each distinct sound's seconds at 32 kHz, 16-bit mono.",
+    "menu = all frames of start_race() (boot through menu); race = race_frame(0..599)."
+  ],
+  "race": {
+    "dac_active_seconds": 4.1328,
+    "dac_writes": 27335,
+    "distinct_sounds": 9,
+    "frames": 600,
+    "loop_seconds": [],
+    "looped_runs": 0,
+    "notes": [
+      "DAC writes are YM part-I data-port writes after an address-port write of 0x2A.",
+      "A run ends at a gap longer than 20 ms or at any DAC-enable (0x2B bit 7) transition.",
+      "rate_hz per run is (samples-1)/(last-first timestamp); window stats cover all runs, including DAC-disabled idle runs.",
+      "looped_runs counts runs longer than 1 s whose shortest period p <= N/2 reaches 90% byte equality."
+    ],
+    "rate_hz": {
+      "max": 7552.2531,
+      "median": 6790.7017,
+      "min": 733.6842
+    },
+    "run_seconds": {
+      "max": 1.0288,
+      "median": 0.139,
+      "min": 0.0142
+    },
+    "runs": 27,
+    "window_seconds": 10.0129,
+    "writes_in_distinct_fraction": 1.0
+  },
+  "race_time_split": {
+    "by_sound": [
+      {
+        "enabled": true,
+        "fraction": 0.2489,
+        "id": 0,
+        "seconds": 1.0288
+      },
+      {
+        "enabled": true,
+        "fraction": 0.2076,
+        "id": 10,
+        "seconds": 0.8579
+      },
+      {
+        "enabled": true,
+        "fraction": 0.1527,
+        "id": 9,
+        "seconds": 0.631
+      },
+      {
+        "enabled": true,
+        "fraction": 0.1249,
+        "id": 8,
+        "seconds": 0.5162
+      },
+      {
+        "enabled": true,
+        "fraction": 0.1005,
+        "id": 3,
+        "seconds": 0.4153
+      },
+      {
+        "enabled": true,
+        "fraction": 0.0834,
+        "id": 6,
+        "seconds": 0.3445
+      },
+      {
+        "enabled": false,
+        "fraction": 0.042,
+        "id": 13,
+        "seconds": 0.1737
+      },
+      {
+        "enabled": false,
+        "fraction": 0.0316,
+        "id": 14,
+        "seconds": 0.1305
+      },
+      {
+        "enabled": false,
+        "fraction": 0.0084,
+        "id": 15,
+        "seconds": 0.0348
+      }
+    ],
+    "dac_active_fraction": 0.4127,
+    "dac_active_seconds": 4.1328,
+    "disabled_seconds": 0.3391,
+    "enabled_seconds": 3.7937,
+    "window_seconds": 10.0129
+  },
+  "rules": {
+    "gap_ms": 20.0,
+    "loop_max_period_fraction": 0.5,
+    "loop_min_match": 0.9,
+    "loop_min_seconds": 1.0
+  },
+  "shared_distinct_total": 4,
+  "sounds": [
+    {
+      "dac_disabled_runs": 0,
+      "dac_enabled_runs": 1,
+      "id": 0,
+      "looped": false,
+      "occurrences": 1,
+      "rate_hz": 7085.7212,
+      "samples": 7291,
+      "seconds": 1.029,
+      "window_occurrences": {
+        "menu": 0,
+        "race": 1
+      },
+      "window_seconds": {
+        "menu": 0.0,
+        "race": 1.0288
+      },
+      "windows": [
+        "race"
+      ]
+    },
+    {
+      "dac_disabled_runs": 0,
+      "dac_enabled_runs": 1,
+      "id": 1,
+      "looped": false,
+      "occurrences": 1,
+      "rate_hz": 7192.0226,
+      "samples": 6529,
+      "seconds": 0.9078,
+      "window_occurrences": {
+        "menu": 1,
+        "race": 0
+      },
+      "window_seconds": {
+        "menu": 0.9077,
+        "race": 0.0
+      },
+      "windows": [
+        "menu"
+      ]
+    },
+    {
+      "dac_disabled_runs": 0,
+      "dac_enabled_runs": 1,
+      "id": 2,
+      "looped": false,
+      "occurrences": 1,
+      "rate_hz": 6649.6883,
+      "samples": 5535,
+      "seconds": 0.8324,
+      "window_occurrences": {
+        "menu": 1,
+        "race": 0
+      },
+      "window_seconds": {
+        "menu": 0.8322,
+        "race": 0.0
+      },
+      "windows": [
+        "menu"
+      ]
+    },
+    {
+      "dac_disabled_runs": 0,
+      "dac_enabled_runs": 1,
+      "id": 3,
+      "looped": false,
+      "occurrences": 1,
+      "rate_hz": 6790.7017,
+      "samples": 2821,
+      "seconds": 0.4154,
+      "window_occurrences": {
+        "menu": 0,
+        "race": 1
+      },
+      "window_seconds": {
+        "menu": 0.0,
+        "race": 0.4153
+      },
+      "windows": [
+        "race"
+      ]
+    },
+    {
+      "dac_disabled_runs": 0,
+      "dac_enabled_runs": 1,
+      "id": 4,
+      "looped": false,
+      "occurrences": 1,
+      "rate_hz": 7194.6789,
+      "samples": 2733,
+      "seconds": 0.3799,
+      "window_occurrences": {
+        "menu": 1,
+        "race": 0
+      },
+      "window_seconds": {
+        "menu": 0.3797,
+        "race": 0.0
+      },
+      "windows": [
+        "menu"
+      ]
+    },
+    {
+      "dac_disabled_runs": 0,
+      "dac_enabled_runs": 1,
+      "id": 5,
+      "looped": false,
+      "occurrences": 1,
+      "rate_hz": 7195.1703,
+      "samples": 2481,
+      "seconds": 0.3448,
+      "window_occurrences": {
+        "menu": 1,
+        "race": 0
+      },
+      "window_seconds": {
+        "menu": 0.3447,
+        "race": 0.0
+      },
+      "windows": [
+        "menu"
+      ]
+    },
+    {
+      "dac_disabled_runs": 0,
+      "dac_enabled_runs": 1,
+      "id": 6,
+      "looped": false,
+      "occurrences": 1,
+      "rate_hz": 7074.9856,
+      "samples": 2438,
+      "seconds": 0.3446,
+      "window_occurrences": {
+        "menu": 0,
+        "race": 1
+      },
+      "window_seconds": {
+        "menu": 0.0,
+        "race": 0.3445
+      },
+      "windows": [
+        "race"
+      ]
+    },
+    {
+      "dac_disabled_runs": 0,
+      "dac_enabled_runs": 1,
+      "id": 7,
+      "looped": false,
+      "occurrences": 1,
+      "rate_hz": 7200.1523,
+      "samples": 2149,
+      "seconds": 0.2985,
+      "window_occurrences": {
+        "menu": 1,
+        "race": 0
+      },
+      "window_seconds": {
+        "menu": 0.2983,
+        "race": 0.0
+      },
+      "windows": [
+        "menu"
+      ]
+    },
+    {
+      "dac_disabled_runs": 0,
+      "dac_enabled_runs": 2,
+      "id": 8,
+      "looped": false,
+      "occurrences": 2,
+      "rate_hz": 7335.0537,
+      "samples": 1891,
+      "seconds": 0.2578,
+      "window_occurrences": {
+        "menu": 0,
+        "race": 2
+      },
+      "window_seconds": {
+        "menu": 0.0,
+        "race": 0.5162
+      },
+      "windows": [
+        "race"
+      ]
+    },
+    {
+      "dac_disabled_runs": 0,
+      "dac_enabled_runs": 6,
+      "id": 9,
+      "looped": false,
+      "occurrences": 6,
+      "rate_hz": 7213.4464,
+      "samples": 1469,
+      "seconds": 0.2036,
+      "window_occurrences": {
+        "menu": 3,
+        "race": 3
+      },
+      "window_seconds": {
+        "menu": 0.6161,
+        "race": 0.631
+      },
+      "windows": [
+        "menu",
+        "race"
+      ]
+    },
+    {
+      "dac_disabled_runs": 0,
+      "dac_enabled_runs": 20,
+      "id": 10,
+      "looped": false,
+      "occurrences": 20,
+      "rate_hz": 7283.0404,
+      "samples": 1051,
+      "seconds": 0.1443,
+      "window_occurrences": {
+        "menu": 14,
+        "race": 6
+      },
+      "window_seconds": {
+        "menu": 1.9914,
+        "race": 0.8579
+      },
+      "windows": [
+        "menu",
+        "race"
+      ]
+    },
+    {
+      "dac_disabled_runs": 1,
+      "dac_enabled_runs": 1,
+      "id": 11,
+      "looped": false,
+      "occurrences": 2,
+      "rate_hz": 7223.2396,
+      "samples": 480,
+      "seconds": 0.0665,
+      "window_occurrences": {
+        "menu": 2,
+        "race": 0
+      },
+      "window_seconds": {
+        "menu": 0.0864,
+        "race": 0.0
+      },
+      "windows": [
+        "menu"
+      ]
+    },
+    {
+      "dac_disabled_runs": 1,
+      "dac_enabled_runs": 0,
+      "id": 12,
+      "looped": false,
+      "occurrences": 1,
+      "rate_hz": 759.1792,
+      "samples": 52,
+      "seconds": 0.0685,
+      "window_occurrences": {
+        "menu": 1,
+        "race": 0
+      },
+      "window_seconds": {
+        "menu": 0.0672,
+        "race": 0.0
+      },
+      "windows": [
+        "menu"
+      ]
+    },
+    {
+      "dac_disabled_runs": 7,
+      "dac_enabled_runs": 0,
+      "id": 13,
+      "looped": false,
+      "occurrences": 7,
+      "rate_hz": 862.7252,
+      "samples": 45,
+      "seconds": 0.0522,
+      "window_occurrences": {
+        "menu": 4,
+        "race": 3
+      },
+      "window_seconds": {
+        "menu": 0.1657,
+        "race": 0.1737
+      },
+      "windows": [
+        "menu",
+        "race"
+      ]
+    },
+    {
+      "dac_disabled_runs": 24,
+      "dac_enabled_runs": 0,
+      "id": 14,
+      "looped": false,
+      "occurrences": 24,
+      "rate_hz": 896.0656,
+      "samples": 35,
+      "seconds": 0.0391,
+      "window_occurrences": {
+        "menu": 15,
+        "race": 9
+      },
+      "window_seconds": {
+        "menu": 0.261,
+        "race": 0.1305
+      },
+      "windows": [
+        "menu",
+        "race"
+      ]
+    },
+    {
+      "dac_disabled_runs": 1,
+      "dac_enabled_runs": 0,
+      "id": 15,
+      "looped": false,
+      "occurrences": 1,
+      "rate_hz": 804.1791,
+      "samples": 29,
+      "seconds": 0.0361,
+      "window_occurrences": {
+        "menu": 0,
+        "race": 1
+      },
+      "window_seconds": {
+        "menu": 0.0,
+        "race": 0.0348
+      },
+      "windows": [
+        "race"
+      ]
+    },
+    {
+      "dac_disabled_runs": 1,
+      "dac_enabled_runs": 0,
+      "id": 16,
+      "looped": false,
+      "occurrences": 1,
+      "rate_hz": 895.4086,
+      "samples": 13,
+      "seconds": 0.0145,
+      "window_occurrences": {
+        "menu": 1,
+        "race": 0
+      },
+      "window_seconds": {
+        "menu": 0.0134,
+        "race": 0.0
+      },
+      "windows": [
+        "menu"
+      ]
+    }
+  ],
+  "storage_bytes": {
+    "pcm16_32k": 347828,
+    "raw8": 37042
+  },
+  "timing": {
+    "clock_hz": 53693175,
+    "cycles_per_frame": 896040,
+    "frame_rate": 59.9227,
+    "lines_per_frame": 262,
+    "max_frame_cycles": 896205,
+    "mcycles_per_line": 3420
+  }
+}

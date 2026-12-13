@@ -1,0 +1,15 @@
+VERTEX RACING - credits and licence notices
+===========================================
+
+Vectorized by John Emmer, with Claude and DeepSeek.
+https://github.com/emmulator/vertex-racing
+
+Virtua Racing is (C) 1994 SEGA.  No part of the game is in this package; it
+runs the game from the user's own ROM.  This project is not affiliated with
+or endorsed by SEGA.
+
+The SVP chip was documented by notaz (Grazvydas Ignotas, svpdoc.txt, 2008),
+who credits Tasco Deluxe for the first work on it.  The SVP interpreter here
+was written from that document.
+
+The image contains the following third-party code, under these licences.

@@ -1,0 +1,175 @@
+# Vertex Racing
+
+Virtua Racing (Sega Genesis / Mega Drive, the SVP cartridge) on a Vectrex, through the
+[UVMC2](https://github.com/tullulah/uvmc2-sdk) cartridge.
+
+The engine runs the game's own code from **your** ROM file on the SD card (the 68000 emulated, the SVP chip's 3D code
+on our own interpreter, the Z80 and FM chip for sound) and draws the SVP's polygons as vectors. No game data is in
+this repository or in its releases; you supply the ROM.
+
+<p>
+  <img src="docs/images/vr-road.jpg" alt="The road between the hills, on a Vectrex" width="32%">
+  <img src="docs/images/vr-checkpoint.jpg" alt="A checkpoint" width="32%">
+  <img src="docs/images/vr-ferris-wheel.jpg" alt="The Ferris wheel" width="32%">
+</p>
+
+- ROM: Virtua Racing (USA), 2 MB. It is the only version this was made and tested with. (2,097,152 bytes, CRC-32 `7E1A324A`,
+  SHA-1 `ff969ae53120cc4e7cb1a8a7e47458f2eb8a2165`.)
+- Sound comes from the UVMC2's audio jack only, not from the Vectrex speaker.
+- The version is `VR_VERSION` in `uvmc2/vracer/src/version.h`.
+
+## Two ways to get it
+
+| | Release package | Your own build |
+|---|---|---|
+| What | `vertex-racing-<version>.zip` from the releases page | `make bundle ROM=...` on your PC |
+| Needs | only your ROM | your ROM and the tools below |
+| Speed | slow: the SVP's code is interpreted | **full speed**: the SVP's code is translated when you build |
+| May be shared | yes | no: it contains code made from the ROM |
+
+The translation that makes the game run at full speed is made from the ROM, so it cannot be given out. For the game
+as it is meant to play, build it yourself.
+
+### The release package
+
+Copy `vertex-racing-<version>.uvp` (a Universal Vectrex Package, the UVMC2 SDK's one-file format) to the root of the
+UVMC2's SD card, where a menu that installs packages picks it up; then copy your ROM to the card as `vertex-racing/VR.MD`. The
+zip also has the same files loose in `card/`, to copy by hand. The package's `README.txt` has the details.
+
+## Building your own
+
+Tested on Linux (Fedora, x86-64). Other systems with the same tools should work but have not been tried.
+
+### 1. Tools
+
+| Tool | Version used | For |
+|---|---|---|
+| Arm GNU Toolchain (`arm-none-eabi-gcc`, `-size`, `-objcopy`) | 15.2.rel1 | the cartridge program |
+| Rust through `rustup` (`cargo`) | any; `rustup` installs the pinned 1.91.1 and the `thumbv8m.main-none-eabi` target on first use | the SDK's drawing layer |
+| CMake | 3.13 or newer (4.5 used) | the pico-sdk build |
+| A C compiler for the PC (`cc`), `make` | GCC 16 | the build-time translator |
+| Python 3 | 3.x, standard library only | build scripts |
+| `git`, `zip`, `sed`, `awk`, `strings` | | fetching, packing |
+
+The Arm toolchain is at <https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads> (the `arm-none-eabi`
+one); `rustup` at <https://rustup.rs>.
+
+### 2. The source and its submodules
+
+```sh
+git clone https://github.com/emmulator/vertex-racing.git
+cd vertex-racing
+git submodule update --init
+```
+
+The submodules are the UVMC2 SDK (v1.4.19), the Raspberry Pi pico-sdk (2.2.0, and it must be that version) and the
+Musashi 68000 emulator. `--recursive` is not needed.
+
+### 3. Tool paths (only if the tools are not on your PATH)
+
+```sh
+cp uvmc2/local.mk.example uvmc2/local.mk     # then edit the paths in it
+```
+
+`make -C uvmc2/vracer sdk-check` says which tool is missing, or prints the SDK versions when all are found.
+
+### 4. Build
+
+```sh
+make bundle ROM="/path/to/Virtua Racing (USA).md"
+```
+
+This translates the ROM's SVP code, builds the program with it, and packs everything the card needs into one
+file, a Universal Vectrex Package:
+
+```
+local/bundle/vertex-racing-<version>-full.uvp
+    uvmc2/vertex-racing.um2                 the program
+    gamedata/vertex-racing/CODE300.DAT      its code file
+    gamedata/vertex-racing/VR.MD            your ROM
+    gamedata/vertex-racing/NOTICES.TXT      the licence notices
+```
+
+It holds your ROM and code made from it: keep it to yourself. The first build takes a minute or so; most of it is
+the Rust drawing layer.
+
+### 5. Onto the card
+
+Copy the `.uvp` to the root of the UVMC2's SD card; a menu that installs packages picks it up and puts the files
+in place. A `.uvp` is a plain zip, so it can also be unpacked by hand: `uvmc2/vertex-racing.um2` to the root of the
+card and what is in `gamedata/` to the root as well (`vertex-racing/...`). `vertex-racing.um2` and
+`vertex-racing/CODE300.DAT` belong together: always install both.
+
+### 6. First run
+
+The game makes a few files of its own in `vertex-racing/` the first time they are needed:
+
+- the demo, recorded the first time it plays ("RECORDING DEMO"; let it run to the end, about three minutes). While
+  it records, the SEGA logo and the ranking are shown in a plainer form; played back they are complete.
+- each course and gearbox the first time you race it ("STARTING RACE, FIRST TIME, PLEASE WAIT");
+- the mode screen, once;
+- your records, `SCORES.DAT`.
+
+To carry these to another card, or keep them through a rebuild, give the card to the bundle:
+
+```sh
+make bundle ROM="/path/to/rom.md" CARD=/run/media/you/UVMC2
+```
+
+It adds the card's demo recording, states and records to the package. After a new build, delete a file the game
+complains about and it is made again.
+
+### Other targets
+
+```sh
+make release                 # dist/vertex-racing-<version>.zip: the shareable .uvp and card files, no ROM, interpreter only
+make vracer ROM=...          # the program alone: uvmc2/vracer/build_uvm2/vertex-racing.um2 and CODE300.DAT
+make host                    # the engine's PC programs (engine/build/host/)
+```
+
+## Controls
+
+| | |
+|---|---|
+| Stick left / right | steer |
+| Stick up / down | gas / brake |
+| Button 1 / 2 | shift down / up (manual gearbox) |
+| Button 3 | view |
+| Button 4 | pause |
+| Buttons 1 + 2 held | leave the race |
+
+In the menus button 4 chooses and button 1 goes back. Hold buttons 2 + 3 while the game starts for the UVMC2's
+screen calibration.
+
+## What is where
+
+- `engine/` — the engine in portable C: the Genesis machine, the SVP interpreter and translator, sound, the vector
+  converter. It builds for the PC too.
+- `uvmc2/vracer/` — the cartridge program (`vertex-racing.um2`).
+- `uvmc2/` — `vrreplay.um2`, an earlier replay demo of recorded race scenes (`docs/replay-demo.md`).
+- `docs/research/` — what the SVP does per frame, the 68000/SVP protocol, sound, menus, the attract mode.
+- `tools/` — the translator and measuring tools.
+
+[AGENTS.md](AGENTS.md) has the working notes for contributors.
+
+## Credits
+
+Vectorized by John Emmer, with Claude and DeepSeek.
+
+- UVMC2 cartridge, SDK and kit: Dani Ferrer, <https://github.com/tullulah> (MIT)
+- Musashi 68000 emulator: Karl Stenerud (MIT)
+- Z80 emulator: Nicolas Allemand (MIT)
+- FM arithmetic from ymfm: Aaron Giles (BSD 3-Clause)
+- pico-sdk: Raspberry Pi (BSD 3-Clause)
+- The SVP was documented by notaz (Gražvydas Ignotas, `svpdoc.txt`), who credits Tasco Deluxe for the first work on
+  it. The SVP interpreter here was written from that document.
+
+Virtua Racing is © 1994 SEGA. This project is not affiliated with or endorsed by SEGA.
+
+## License
+
+Vertex Racing's own code is under the **GNU General Public License, version 3** ([`LICENSE`](LICENSE)).
+Copyright 2026 John Emmer. Third-party code keeps its own terms: the UVMC2 SDK and Musashi (MIT), the Z80 emulator in
+`engine/z80/` (MIT), ymfm in `engine/ymfm/` (BSD 3-Clause) and the pico-sdk (BSD 3-Clause); every release carries
+their notices in `NOTICES.txt`. The source of every release is at <https://github.com/emmulator/vertex-racing>,
+tagged with its version.

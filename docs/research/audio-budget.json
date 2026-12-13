@@ -1,0 +1,42 @@
+{
+  "menu": {
+    "channels": 2,
+    "frames": 1820,
+    "kib_per_minute": {
+      "adpcm4": 937.5,
+      "pcm16": 3750.0
+    },
+    "loudest_10s_rms": 1382.1125,
+    "lr_correlation": 0.9217,
+    "peak": 10551,
+    "rms": 1167.4153,
+    "sample_rate": 44100,
+    "samples_per_channel": 1339424,
+    "seconds": 30.3724,
+    "silent_fraction": 0.1436,
+    "sizes_bytes": {
+      "adpcm4": 485958,
+      "pcm16": 1943834
+    }
+  },
+  "race": {
+    "channels": 2,
+    "frames": 600,
+    "kib_per_minute": {
+      "adpcm4": 937.5,
+      "pcm16": 3750.0
+    },
+    "loudest_10s_rms": 1915.8979,
+    "lr_correlation": 0.9995,
+    "peak": 13626,
+    "rms": 1915.1188,
+    "sample_rate": 44100,
+    "samples_per_channel": 441569,
+    "seconds": 10.0129,
+    "silent_fraction": 0.0,
+    "sizes_bytes": {
+      "adpcm4": 160206,
+      "pcm16": 640826
+    }
+  }
+}

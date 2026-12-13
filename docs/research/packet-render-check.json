@@ -1,0 +1,23 @@
+{
+ "edge_precision": {
+  "median": 0.6937,
+  "min": 0.5162,
+  "p10": 0.6226
+ },
+ "edge_recall": {
+  "median": 0.2277,
+  "min": 0.134,
+  "p10": 0.1862
+ },
+ "frame_offset": 3,
+ "mapping": "Packet pairs are (x, y) signed 16-bit fixed-point words; screen pixels are x = 134 + x/26 and y = 99 - y/19, clipped to the 256x224 frame.",
+ "notes": [
+  "Packet pairs are the geometry overlays' 6/8-word stores; scene k is frames 4k..4k+3.",
+  "The map is the best-fit affine mapping found by testing hypotheses against the frames; the geometry overlay's nominal 128:160 projection scale did not align.",
+  "The 3D viewport excludes the black letterbox and the fixed HUD panels (position gauge, TIME, LAPTIME, SPEED, BEGINNER); HUD colour boundaries are not scored.",
+  "Polygons are clipped to the 256x224 frame; no hidden-surface or painter's-order removal is applied to the edge metric.",
+  "74 packet(s) had no vertex inside the viewport (they are clipped or off-screen).",
+  "Painter's-order fill is available in render_packets.render_filled() for visual checks, but the metric scores outlines only."
+ ],
+ "scenes_checked": 150
+}

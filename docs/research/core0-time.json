@@ -1,0 +1,264 @@
+{
+  "console_line": {
+    "auto": 1,
+    "build_ms": 2,
+    "cut": 2,
+    "emu_fps": 56.4,
+    "ffpct": 74,
+    "fpl": 3.7,
+    "m68k_ms": 5,
+    "mhz": 300,
+    "out_ms": 0,
+    "scenes_s": 14.1,
+    "svp_ms": 5,
+    "vec_ms": 21,
+    "xlat": 1
+  },
+  "console_ms_per_s": {
+    "m68k": 282.0,
+    "other": 139.9,
+    "svp": 282.0,
+    "vec": 296.1
+  },
+  "levers": [
+    {
+      "basis": "svp_dsp_run is 63.0% of SVP PC self time; hoisting the per-block xlat/slow/skip tests and keeping the block pointer in the loop cuts 10% of its self time (assumed).",
+      "component": "svp",
+      "est_saving_ms_per_s": 17.7797,
+      "fns": [
+        "svp_dsp_run"
+      ],
+      "name": "SVP block-dispatch fast path"
+    },
+    {
+      "basis": "xlat_lookup is 9.5% of SVP PC self time; replacing its nested header/pc switch with a page-indexed table halves its self time (assumed).",
+      "component": "svp",
+      "est_saving_ms_per_s": 13.351,
+      "fns": [
+        "xlat_lookup"
+      ],
+      "name": "SVP block lookup table"
+    },
+    {
+      "basis": "walk_segment is 51.8% of converter PC self time; a row-mask/run-level early-out in the 1/4-px sample walk cuts 10% of its self time (assumed).",
+      "component": "vec",
+      "est_saving_ms_per_s": 15.3263,
+      "fns": [
+        "walk_segment"
+      ],
+      "name": "Converter per-sample early-out"
+    },
+    {
+      "basis": "read16, write16, md_svp_write and m68k_write_memory_16 are 31.8% of m68k PC self time; inlining the SVP DRAM window decode and adding a work-RAM/ROM fast path cuts 20% of their self time (assumed).",
+      "component": "m68k",
+      "est_saving_ms_per_s": 17.5926,
+      "fns": [
+        "read16",
+        "write16",
+        "md_svp_write",
+        "m68k_write_memory_16"
+      ],
+      "name": "m68k bus-decode fast path"
+    },
+    {
+      "basis": "md_instr_hook is 5.6% of m68k PC self time; a 256-byte page bitmap rejects most PCs before the two fast-forward range compares, halving its self time (assumed).",
+      "component": "m68k",
+      "est_saving_ms_per_s": 7.7615,
+      "fns": [
+        "md_instr_hook"
+      ],
+      "name": "m68k instruction-hook page bitmap"
+    },
+    {
+      "basis": "conv_step_one is 32.0% of converter PC self time; inlining the phase dispatch cuts 10% of its self time (assumed).",
+      "component": "vec",
+      "est_saving_ms_per_s": 9.4877,
+      "fns": [
+        "conv_step_one"
+      ],
+      "name": "Converter phase-dispatch inline"
+    }
+  ],
+  "pace_line": {
+    "iv": 66,
+    "ivmax": 66,
+    "ivsd": 0,
+    "lat": 101,
+    "latmax": 103,
+    "lst": 17400,
+    "lstmax": 18776,
+    "n": 16,
+    "ovr": 0,
+    "skip": 0,
+    "step": 40
+  },
+  "pc_profile": {
+    "converter_cutoff": 2,
+    "converter_runs": 20,
+    "converter_self_s": 2.84,
+    "m68k_self_s": 1.09,
+    "race_frames": 600,
+    "runs": 20,
+    "sampled_s": 11.17,
+    "svp_self_s": 8.66,
+    "unassigned_plt_pct": 12.53
+  },
+  "top": {
+    "m68k": [
+      {
+        "fn": "m68k_execute",
+        "ms_per_s": 67.266,
+        "pct": 23.8532
+      },
+      {
+        "fn": "read16",
+        "ms_per_s": 36.2201,
+        "pct": 12.844
+      },
+      {
+        "fn": "m68k_write_memory_16",
+        "ms_per_s": 20.6971,
+        "pct": 7.3394
+      },
+      {
+        "fn": "md_svp_write",
+        "ms_per_s": 18.11,
+        "pct": 6.422
+      },
+      {
+        "fn": "md_instr_hook",
+        "ms_per_s": 15.523,
+        "pct": 5.5046
+      },
+      {
+        "fn": "write16",
+        "ms_per_s": 12.9359,
+        "pct": 4.5872
+      },
+      {
+        "fn": "m68k_op_add_16_er_d",
+        "ms_per_s": 10.3486,
+        "pct": 3.6697
+      },
+      {
+        "fn": "m68k_op_movem_32_re_pd",
+        "ms_per_s": 7.7615,
+        "pct": 2.7523
+      },
+      {
+        "fn": "m68k_read_memory_16",
+        "ms_per_s": 7.7615,
+        "pct": 2.7523
+      },
+      {
+        "fn": "md_run_frame",
+        "ms_per_s": 7.7615,
+        "pct": 2.7523
+      }
+    ],
+    "svp": [
+      {
+        "fn": "svp_dsp_run",
+        "ms_per_s": 177.7968,
+        "pct": 63.0485
+      },
+      {
+        "fn": "xlat_lookup",
+        "ms_per_s": 26.702,
+        "pct": 9.4688
+      },
+      {
+        "fn": "set_dst",
+        "ms_per_s": 11.0716,
+        "pct": 3.9261
+      },
+      {
+        "fn": "get_src",
+        "ms_per_s": 10.4205,
+        "pct": 3.6952
+      },
+      {
+        "fn": "alu_op",
+        "ms_per_s": 9.4433,
+        "pct": 3.3487
+      },
+      {
+        "fn": "refresh_decode",
+        "ms_per_s": 7.4896,
+        "pct": 2.6559
+      },
+      {
+        "fn": "pm_write",
+        "ms_per_s": 6.5128,
+        "pct": 2.3095
+      },
+      {
+        "fn": "ext_read",
+        "ms_per_s": 2.9308,
+        "pct": 1.0393
+      },
+      {
+        "fn": "xlat_pop",
+        "ms_per_s": 2.2794,
+        "pct": 0.8083
+      },
+      {
+        "fn": "xlat_k19b5_01e2",
+        "ms_per_s": 1.9537,
+        "pct": 0.6928
+      }
+    ],
+    "vec": [
+      {
+        "fn": "walk_segment",
+        "ms_per_s": 153.2631,
+        "pct": 51.7606
+      },
+      {
+        "fn": "conv_step_one",
+        "ms_per_s": 94.8773,
+        "pct": 32.0423
+      },
+      {
+        "fn": "fill_span",
+        "ms_per_s": 10.426,
+        "pct": 3.5211
+      },
+      {
+        "fn": "find_next_edge",
+        "ms_per_s": 9.3834,
+        "pct": 3.169
+      },
+      {
+        "fn": "clip_segment",
+        "ms_per_s": 5.2131,
+        "pct": 1.7606
+      },
+      {
+        "fn": "shared_insert",
+        "ms_per_s": 5.2131,
+        "pct": 1.7606
+      },
+      {
+        "fn": "edge_covered",
+        "ms_per_s": 4.1706,
+        "pct": 1.4085
+      },
+      {
+        "fn": "shared_lookup",
+        "ms_per_s": 4.1706,
+        "pct": 1.4085
+      },
+      {
+        "fn": "endpoint_insert",
+        "ms_per_s": 3.1277,
+        "pct": 1.0563
+      },
+      {
+        "fn": "add_edge",
+        "ms_per_s": 2.0851,
+        "pct": 0.7042
+      }
+    ]
+  }
+}

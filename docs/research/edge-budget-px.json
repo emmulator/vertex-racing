@@ -1,0 +1,128 @@
+{
+ "assumptions": [
+  "Scene k is the four consecutive 60 Hz race frames 4k..4k+3; the 600-frame log gives 150 scenes.",
+  "Packet order in the log is painter's order: later packets draw over earlier ones, so visible edges are found by walking the polygons backwards.",
+  "Task 17's per-scene medians are s=1.01, cx=129, cy=111, but its stability test found s and cx outside the allowed spread (0.08 for s, 8.2 px for cx), so the plan's fallback map is used: s=1, x = 128 + x_word, y = 107 - y_word, clipped to the 256x224 frame.",
+  "Polygon area is the clipped on-screen area in square pixels (shoelace after Sutherland-Hodgman clipping); polygons with area < min_area_px are dropped before visibility, so they neither draw nor occlude.",
+  "An edge is visible unless every point sampled along its clipped on-screen segment (about 4 samples per pixel) is inside or on the boundary of a later kept polygon's clipped fill; zero-area polygons have no fill and cannot occlude.",
+  "A visible edge is drawn as its whole on-screen segment, not split at partial occlusion; it costs one stroke.",
+  "Visible edges are chained greedily through shared clipped endpoints, extending each trail from both ends; each chain costs one blanked jump.",
+  "Raw edges are all polygon perimeter edges (3 per triangle, 4 per quad) before area, visibility or on-screen removal; shared edges are counted once per polygon, not deduplicated.",
+  "Commands = 13 x strokes + 5 x jumps, the UVMC2 SDK's flat stroke and blanked-jump costs.",
+  "The budget is compared with the 300-stroke steady rule and Roger Boesch's 600-line shimmer level (the task-10 references), and with the UVMC2 SDK's 8,192-command list.",
+  "The horizon row of a scene is the median row among the rows in the top half (0..111) that hold the most mapped packet-edge pixels; the horizon_band counts drop threshold-4 visible edges whose both clipped endpoints lie at or within 6 px below that row.",
+  "When no mapped edge pixel falls in the top half, that scene has no horizon row and nothing is dropped there."
+ ],
+ "horizon_band": {
+  "band_px": 6,
+  "commands": {
+   "max": 7447,
+   "mean": 5208.36,
+   "p90": 6807.8
+  },
+  "edges_dropped": {
+   "max": 79,
+   "mean": 34.2933,
+   "p90": 59.0
+  },
+  "horizon_row": {
+   "max": 111,
+   "mean": 98.0667,
+   "median": 97.0,
+   "p90": 102.0
+  },
+  "jumps": {
+   "max": 144,
+   "mean": 98.9467,
+   "p90": 131.0
+  },
+  "min_area_px": 4,
+  "scenes_with_horizon": 150,
+  "strokes": {
+   "max": 519,
+   "mean": 362.5867,
+   "p90": 474.1
+  }
+ },
+ "raw": {
+  "edges_per_scene": {
+   "max": 1393,
+   "mean": 1027.5067
+  }
+ },
+ "scenes": 150,
+ "thresholds": [
+  {
+   "commands": {
+    "max": 11309,
+    "mean": 8542.62,
+    "p90": 10393.9
+   },
+   "jumps": {
+    "max": 177,
+    "mean": 133.86,
+    "p90": 166.0
+   },
+   "min_area_px": 0,
+   "strokes": {
+    "max": 808,
+    "mean": 605.64,
+    "p90": 733.7
+   }
+  },
+  {
+   "commands": {
+    "max": 8000,
+    "mean": 5670.94,
+    "p90": 7366.5
+   },
+   "jumps": {
+    "max": 146,
+    "mean": 102.3,
+    "p90": 134.0
+   },
+   "min_area_px": 4,
+   "strokes": {
+    "max": 565,
+    "mean": 396.88,
+    "p90": 517.0
+   }
+  },
+  {
+   "commands": {
+    "max": 6204,
+    "mean": 4322.2933,
+    "p90": 5630.0
+   },
+   "jumps": {
+    "max": 119,
+    "mean": 81.72,
+    "p90": 110.1
+   },
+   "min_area_px": 16,
+   "strokes": {
+    "max": 433,
+    "mean": 301.0533,
+    "p90": 393.1
+   }
+  },
+  {
+   "commands": {
+    "max": 3721,
+    "mean": 2349.7,
+    "p90": 3271.5
+   },
+   "jumps": {
+    "max": 76,
+    "mean": 47.8733,
+    "p90": 66.0
+   },
+   "min_area_px": 64,
+   "strokes": {
+    "max": 257,
+    "mean": 162.3333,
+    "p90": 227.1
+   }
+  }
+ ]
+}

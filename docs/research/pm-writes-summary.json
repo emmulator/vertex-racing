@@ -1,0 +1,142 @@
+{
+ "emit_writes_by_overlay": {
+  "57c08ae6": {
+   "0x11e": 22725,
+   "0x11f": 22725,
+   "0x120": 22725,
+   "0x121": 22725,
+   "0x122": 22725,
+   "0x123": 22725,
+   "0x124": 22725,
+   "0x125": 22725,
+   "0x159": 2584,
+   "0x15a": 2584,
+   "0x15b": 2584,
+   "0x15c": 2584,
+   "0x15d": 2584,
+   "0x15e": 2584
+  },
+  "b541e133": {
+   "0x11e": 12256,
+   "0x11f": 12256,
+   "0x120": 12256,
+   "0x121": 12256,
+   "0x122": 12256,
+   "0x123": 12256,
+   "0x124": 12256,
+   "0x125": 12256,
+   "0x159": 2150,
+   "0x15a": 2150,
+   "0x15b": 2150,
+   "0x15c": 2150,
+   "0x15d": 2150,
+   "0x15e": 2150
+  }
+ },
+ "frames": 600,
+ "top_writer_pcs": [
+  {
+   "addr_max": 24574,
+   "addr_min": 0,
+   "count": 196917,
+   "overlay": "b1c7a7f0",
+   "pc": 43,
+   "space": "DRAM"
+  },
+  {
+   "addr_max": 24606,
+   "addr_min": 1,
+   "count": 196917,
+   "overlay": "b1c7a7f0",
+   "pc": 130,
+   "space": "DRAM"
+  },
+  {
+   "addr_max": 24575,
+   "addr_min": 1,
+   "count": 166638,
+   "overlay": "b1c7a7f0",
+   "pc": 119,
+   "space": "DRAM"
+  },
+  {
+   "addr_max": 24575,
+   "addr_min": 0,
+   "count": 147088,
+   "overlay": "b1c7a7f0",
+   "pc": 146,
+   "space": "DRAM"
+  },
+  {
+   "addr_max": 24606,
+   "addr_min": 1,
+   "count": 147088,
+   "overlay": "b1c7a7f0",
+   "pc": 149,
+   "space": "DRAM"
+  },
+  {
+   "addr_max": 24574,
+   "addr_min": 1,
+   "count": 123390,
+   "overlay": "b1c7a7f0",
+   "pc": 118,
+   "space": "DRAM"
+  },
+  {
+   "addr_max": 24543,
+   "addr_min": 11,
+   "count": 98419,
+   "overlay": "b1c7a7f0",
+   "pc": 117,
+   "space": "DRAM"
+  },
+  {
+   "addr_max": 24542,
+   "addr_min": 1,
+   "count": 81367,
+   "overlay": "b1c7a7f0",
+   "pc": 116,
+   "space": "DRAM"
+  },
+  {
+   "addr_max": 24511,
+   "addr_min": 1,
+   "count": 66534,
+   "overlay": "b1c7a7f0",
+   "pc": 115,
+   "space": "DRAM"
+  },
+  {
+   "addr_max": 24510,
+   "addr_min": 1,
+   "count": 59024,
+   "overlay": "b1c7a7f0",
+   "pc": 114,
+   "space": "DRAM"
+  },
+  {
+   "addr_max": 24479,
+   "addr_min": 3,
+   "count": 52406,
+   "overlay": "b1c7a7f0",
+   "pc": 113,
+   "space": "DRAM"
+  },
+  {
+   "addr_max": 24478,
+   "addr_min": 1,
+   "count": 47167,
+   "overlay": "b1c7a7f0",
+   "pc": 112,
+   "space": "DRAM"
+  }
+ ],
+ "total_writes": 3190047,
+ "writes_by_space": {
+  "DRAM": 2646101,
+  "IRAM": 543946,
+  "ROM": 0,
+  "other": 0
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "dram_writes": {
+  "max": 21071,
+  "mean": 17640.94,
+  "total": 2646141
+ },
+ "event_kinds": {
+  "dram_write": 1843500,
+  "port_write": 671
+ },
+ "events": {
+  "max": 12296,
+  "mean": 12294.4733
+ },
+ "file_bytes_total": 67370491,
+ "first_frame": 2,
+ "last_frame": 598,
+ "ops": {
+  "max": 704980,
+  "mean": 582600.9333
+ },
+ "scenes": 150
+}

@@ -1,0 +1,73 @@
+{
+  "menu": {
+    "channels_keyed": 6,
+    "dac_writes": 39483,
+    "dac_writes_per_second": 1301.6374,
+    "frames": 1820,
+    "frames_with_any_write_fraction": 0.7346,
+    "keyon_events": {
+      "ch1": 84,
+      "ch2": 36,
+      "ch3": 81,
+      "ch4": 24,
+      "ch5": 16,
+      "ch6": 16
+    },
+    "notes": [
+      "YM writes are every fm_write call (both address-port and data-port writes).",
+      "PSG writes are every psg_write call.",
+      "dac_writes counts YM data-port writes to register 0x2A (DAC data).",
+      "key-on = YM register 0x28 data write with a nonzero operator mask; channel = (data & 3) + 3 if (data & 4), giving ch1..ch6.",
+      "ym_registers_used counts distinct (port, register) pairs selected by YM writes (port 0 = 0x00-0xFF, port 1 = 0x100-0x1FF).",
+      "Rates use 60 frames per second.",
+      "menu = all frames of start_race() (boot through menu); race = race_frame(0..599).",
+      "The log ring is drained after every emulated frame; cycles are the core cycle counters passed to the hooks."
+    ],
+    "psg_writes": 8,
+    "psg_writes_per_second": 0.2637,
+    "ym_registers_used": 196,
+    "ym_writes": 106908,
+    "ym_writes_per_frame": {
+      "max": 349,
+      "mean": 58.7407,
+      "p90": 246.0
+    },
+    "ym_writes_per_second": 3524.4396
+  },
+  "race": {
+    "channels_keyed": 5,
+    "dac_writes": 27335,
+    "dac_writes_per_second": 2733.5,
+    "frames": 600,
+    "frames_with_any_write_fraction": 0.9383,
+    "keyon_events": {
+      "ch1": 47,
+      "ch2": 20,
+      "ch3": 78,
+      "ch4": 0,
+      "ch5": 14,
+      "ch6": 24
+    },
+    "notes": [
+      "YM writes are every fm_write call (both address-port and data-port writes).",
+      "PSG writes are every psg_write call.",
+      "dac_writes counts YM data-port writes to register 0x2A (DAC data).",
+      "key-on = YM register 0x28 data write with a nonzero operator mask; channel = (data & 3) + 3 if (data & 4), giving ch1..ch6.",
+      "ym_registers_used counts distinct (port, register) pairs selected by YM writes (port 0 = 0x00-0xFF, port 1 = 0x100-0x1FF).",
+      "Rates use 60 frames per second.",
+      "menu = all frames of start_race() (boot through menu); race = race_frame(0..599).",
+      "The log ring is drained after every emulated frame; cycles are the core cycle counters passed to the hooks.",
+      "No PSG writes were logged in this window."
+    ],
+    "psg_writes": 0,
+    "psg_writes_per_second": 0.0,
+    "ym_registers_used": 42,
+    "ym_writes": 66184,
+    "ym_writes_per_frame": {
+      "max": 296,
+      "mean": 110.3067,
+      "p90": 270.0
+    },
+    "ym_writes_per_second": 6618.4
+  }
+}

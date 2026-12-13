@@ -1,0 +1,201 @@
+{
+ "bound_hits": {
+  "ox": 0,
+  "oy": 0,
+  "sx": 2,
+  "sy": 0
+ },
+ "global": {
+  "f1_median": 0.3124,
+  "precision_median": 0.8828,
+  "recall_median": 0.1902
+ },
+ "grid": {
+  "coarse_offsets": [
+   -256.0,
+   0.0,
+   256.0
+  ],
+  "coarse_scale_mult": [
+   0.25,
+   0.5,
+   1.0,
+   2.0,
+   4.0,
+   8.0,
+   16.0,
+   32.0,
+   64.0,
+   128.0,
+   256.0
+  ],
+  "fine_offsets": [
+   -8.0,
+   0.0,
+   8.0
+  ],
+  "fine_scale_fraction": [
+   -0.03125,
+   0.0,
+   0.03125
+  ],
+  "ox_bounds": [
+   -290.0,
+   558.0
+  ],
+  "oy_bounds": [
+   -325.0,
+   523.0
+  ],
+  "refine1_offsets": [
+   -128.0,
+   -64.0,
+   0.0,
+   64.0,
+   128.0
+  ],
+  "refine1_scale_fraction": [
+   -0.5,
+   -0.25,
+   0.0,
+   0.25,
+   0.5
+  ],
+  "refine2_offsets": [
+   -32.0,
+   -16.0,
+   0.0,
+   16.0,
+   32.0
+  ],
+  "refine2_scale_fraction": [
+   -0.125,
+   -0.0625,
+   0.0,
+   0.0625,
+   0.125
+  ],
+  "sx_bounds": [
+   0.0041,
+   17.1346
+  ],
+  "sy_bounds": [
+   0.0056,
+   23.4474
+  ]
+ },
+ "notes": [
+  "Scene k is race frames 4k..4k+3; the packet scene k is compared with the decoded picture of scene k+0 (offset measured with the global map; see offset_scan).",
+  "Ground truth is task 14's decoded 256x192 4bpp index picture placed at screen rows 15..206, with exact colour-index boundaries and task 9's 3D viewport mask (HUD rectangles excluded).",
+  "P = packet edge pixels within 1 px of a decoded boundary; R = decoded boundary pixels within 1 px of a packet edge; F1 = 2PR/(P+R).",
+  "The decoded pictures are rebuilt by replaying the rasterizer's sig-2517 PM4 DRAM writes once and snapshotting the cumulative DRAM array at each scene boundary; this was checked against dram_image.replay_dram() for scenes 0, 50 and 149.",
+  "The global map sx=1/26, sy=1/19, ox=134, oy=99 is evaluated for every scene and kept when it ties or wins, so per-scene F1 cannot be below the global map's.",
+  "The grid is widened from task 11's: coarse scales 0.25x..256x the global scale (factor-2 ladder) and coarse offsets -256..+256 px, then proportional refinement (+/-50%, +/-12.5%, +/-3.125%) and offset refinement (+/-128, +/-32, +/-8 px), reaching 0.10596x..445.5x and -424..+424 px.",
+  "A scene counts as at a grid bound when any fitted parameter equals an extreme reachable by the grid; bound_hits gives the per-parameter counts.",
+  "Correlations are Pearson coefficients between fitted parameters and log-measurable scene properties (scene index, polygon count, packet coordinate span and centre)."
+ ],
+ "offset_scan": [
+  {
+   "global_f1_median": 0.3076,
+   "offset": -1,
+   "scenes": 149
+  },
+  {
+   "global_f1_median": 0.3124,
+   "offset": 0,
+   "scenes": 150
+  },
+  {
+   "global_f1_median": 0.3088,
+   "offset": 1,
+   "scenes": 149
+  },
+  {
+   "global_f1_median": 0.3097,
+   "offset": 2,
+   "scenes": 148
+  }
+ ],
+ "per_scene": {
+  "f1_median": 0.694,
+  "ox": {
+   "median": 134.0,
+   "p10": 86.0,
+   "p90": 182.0
+  },
+  "oy": {
+   "median": 243.0,
+   "p10": 99.0,
+   "p90": 395.8
+  },
+  "precision_median": 0.8069,
+  "recall_median": 0.6406,
+  "sx": {
+   "median": 1.7578,
+   "p10": 0.8314,
+   "p90": 5.8257
+  },
+  "sy": {
+   "median": 7.3618,
+   "p10": 1.0707,
+   "p90": 18.4737
+  }
+ },
+ "scene_offset": 0,
+ "scenes": 150,
+ "scenes_at_grid_bound": 2,
+ "stability": {
+  "ox": 0.7164,
+  "oy": 1.2214,
+  "sx": 2.8412,
+  "sy": 2.364,
+  "sy_over_sx": 2.613
+ },
+ "sy_over_sx": {
+  "median": 5.1487,
+  "p10": 0.176,
+  "p90": 13.6295
+ },
+ "variation": {
+  "ox": {
+   "n_polygons": 0.1039,
+   "scene_index": 0.1658,
+   "x_center": -0.1164,
+   "x_span": 0.1791,
+   "y_center": 0.1257,
+   "y_span": 0.1909
+  },
+  "oy": {
+   "n_polygons": 0.1758,
+   "scene_index": 0.583,
+   "x_center": -0.4736,
+   "x_span": 0.5986,
+   "y_center": -0.1547,
+   "y_span": 0.0208
+  },
+  "sx": {
+   "n_polygons": -0.4655,
+   "scene_index": -0.3639,
+   "x_center": 0.3219,
+   "x_span": -0.3427,
+   "y_center": -0.2579,
+   "y_span": -0.4378
+  },
+  "sy": {
+   "n_polygons": 0.1642,
+   "scene_index": 0.4797,
+   "x_center": -0.3741,
+   "x_span": 0.5137,
+   "y_center": -0.1347,
+   "y_span": 0.0277
+  },
+  "sy_over_sx": {
+   "n_polygons": 0.2243,
+   "scene_index": 0.4514,
+   "x_center": -0.3713,
+   "x_span": 0.4482,
+   "y_center": -0.1273,
+   "y_span": 0.0625
+  }
+ }
+}

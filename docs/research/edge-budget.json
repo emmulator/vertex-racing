@@ -1,0 +1,94 @@
+{
+ "assumptions": [
+  "Scene k is the four consecutive 60 Hz race frames 4k..4k+3; the 600-frame log gives 150 scenes.",
+  "Packet order in the log is painter's order: later packets draw over earlier ones, so visible edges are found by walking the polygons backwards.",
+  "Packet (x, y) words map to screen pixels with task 9's affine map x = 134 + x/26, y = 99 - y/19, clipped to the 256x224 frame.",
+  "Polygon area is the clipped on-screen area in square pixels (shoelace after Sutherland-Hodgman clipping); polygons with area < min_area_px are dropped before visibility, so they neither draw nor occlude.",
+  "An edge is visible unless every point sampled along its clipped on-screen segment (about 4 samples per pixel) is inside or on the boundary of a later kept polygon's clipped fill; zero-area polygons have no fill and cannot occlude.",
+  "A visible edge is drawn as its whole on-screen segment, not split at partial occlusion; it costs one stroke.",
+  "Visible edges are chained greedily through shared clipped endpoints, extending each trail from both ends; each chain costs one blanked jump.",
+  "Raw edges are all polygon perimeter edges (3 per triangle, 4 per quad) before area, visibility or on-screen removal; shared edges are counted once per polygon, not deduplicated.",
+  "Commands = 13 x strokes + 5 x jumps, the UVMC2 SDK's flat stroke and blanked-jump costs."
+ ],
+ "raw": {
+  "edges_per_scene": {
+   "max": 1393,
+   "mean": 1027.5067
+  }
+ },
+ "scenes": 150,
+ "thresholds": [
+  {
+   "commands": {
+    "max": 12113,
+    "mean": 9193.12,
+    "p90": 10899.2
+   },
+   "jumps": {
+    "max": 192,
+    "mean": 147.5667,
+    "p90": 179.0
+   },
+   "min_area_px": 0,
+   "strokes": {
+    "max": 861,
+    "mean": 650.4067,
+    "p90": 771.3
+   }
+  },
+  {
+   "commands": {
+    "max": 1501,
+    "mean": 995.3667,
+    "p90": 1240.2
+   },
+   "jumps": {
+    "max": 35,
+    "mean": 21.58,
+    "p90": 27.1
+   },
+   "min_area_px": 4,
+   "strokes": {
+    "max": 102,
+    "mean": 68.2667,
+    "p90": 85.1
+   }
+  },
+  {
+   "commands": {
+    "max": 1077,
+    "mean": 677.66,
+    "p90": 876.5
+   },
+   "jumps": {
+    "max": 25,
+    "mean": 15.0133,
+    "p90": 20.0
+   },
+   "min_area_px": 16,
+   "strokes": {
+    "max": 74,
+    "mean": 46.3533,
+    "p90": 60.0
+   }
+  },
+  {
+   "commands": {
+    "max": 844,
+    "mean": 494.2267,
+    "p90": 650.2
+   },
+   "jumps": {
+    "max": 18,
+    "mean": 11.4333,
+    "p90": 15.0
+   },
+   "min_area_px": 64,
+   "strokes": {
+    "max": 58,
+    "mean": 33.62,
+    "p90": 44.0
+   }
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "frame_offset": 3,
+ "global": {
+  "f1_median": 0.3447,
+  "precision_median": 0.6937,
+  "recall_median": 0.2277
+ },
+ "notes": [
+  "Scene k is race frames 4k..4k+3 and is compared with frame 4k+3 (task 9's offset).",
+  "Frames are cached in local/svp/frames600.npy; boundary masks in local/svp/packet_fit_boundary.npz.",
+  "Metric is task 9's: flat-colour boundaries after dedithering and merging small regions, 3D viewport only, HUD panels and letterbox excluded; P = rendered edge pixels within 1 px of a boundary, R = boundary pixels within 1 px of a rendered edge, F1 = 2PR/(P+R).",
+  "The global map sx=1/26, sy=1/19, ox=134, oy=99 is evaluated for every scene and kept when it ties or wins, so per-scene F1 cannot be below the global map's.",
+  "Coarse grid: sx = (1/26)*{0.50,0.75,1.00,1.25,1.50}; sy = (1/19)*{0.50,0.75,1.00,1.25,1.50}; ox = 134+{-24,-12,0,12,24}; oy = 99+{-24,-12,0,12,24} (625 candidates, including the global map).",
+  "Refine grid around the coarse best: sx = best_sx + (1/26)*{-0.125,-0.0625,0,0.0625,0.125}; sy likewise; ox = best_ox+{-6,-3,0,3,6}; oy likewise (625 candidates).",
+  "Fine grid around the refined best: sx = best_sx + (1/26)*{-0.03125,0,0.03125}; sy likewise; ox = best_ox+{-1.5,0,1.5}; oy likewise (81 candidates).",
+  "Within this grid, 26 scenes stop at a sx bound, 40 at a sy bound, 15 at an ox bound and 0 at an oy bound; those fitted values are boundary-limited.",
+  "The grid is centered on task 9's global map; it does not include the geometry overlay's nominal 128:160 scale.",
+  "The per-scene fit is in-sample: it maximises F1 on the same frame boundaries that score it, so some improvement over a fixed map is expected even if the true map is constant."
+ ],
+ "per_scene": {
+  "f1_median": 0.4099,
+  "ox": {
+   "median": 131.0,
+   "p10": 108.2,
+   "p90": 158.15
+  },
+  "oy": {
+   "median": 99.0,
+   "p10": 87.0,
+   "p90": 102.0
+  },
+  "precision_median": 0.6996,
+  "recall_median": 0.2902,
+  "sx": {
+   "median": 0.0517,
+   "p10": 0.0276,
+   "p90": 0.0637
+  },
+  "sy": {
+   "median": 0.0822,
+   "p10": 0.0658,
+   "p90": 0.0872
+  }
+ },
+ "scenes": 150,
+ "sy_over_sx": {
+  "median": 1.5703,
+  "p10": 1.1602,
+  "p90": 2.9205
+ }
+}

@@ -1,0 +1,86 @@
+VERTEX RACING  -  Genesis / Mega Drive edition for the UVMC2
+=============================================================
+
+Virtua Racing (Sega Genesis / Mega Drive, the SVP cartridge) played on a
+Vectrex through the UVMC2 cartridge.  The game's own code runs from YOUR copy
+of its ROM, and its polygons are drawn as vectors.
+
+No game data is in this package.  You need your own dump of the ROM:
+Virtua Racing (USA), 2 MB.  It is the only version this was made and tested
+with.
+
+Sound comes from the UVMC2's audio jack only, not from the Vectrex speaker.
+
+
+Install
+-------
+
+As a package, if your UVMC2 menu installs Universal Vectrex Packages
+(.uvp, the UVMC2 SDK's one-file format):
+
+1. Copy vertex-racing-<version>.uvp to the root of the UVMC2's SD card.
+   The menu installs it the next time it starts, in the "Sega" group.
+2. Copy your ROM to the card as
+
+       vertex-racing/VR.MD
+
+By hand, with any menu: copy what is inside card/
+to the root of the SD card,
+
+       vertex-racing.um2
+       vertex-racing/CODE300.DAT
+
+then your ROM as vertex-racing/VR.MD, and start vertex-racing.um2 from the
+UVMC2's menu.  The two files belong together: always copy both.
+
+
+First run
+---------
+
+The game makes a few files of its own in vertex-racing/ the first time they are
+needed.  They come from your ROM, so they are not in this package:
+
+  - The demo.  The first time the demo plays it is recorded ("RECORDING
+    DEMO" on the screen); let it run to the end, about three minutes.  After
+    that it plays from the card.
+  - Each course and gearbox the first time you race it ("STARTING RACE,
+    FIRST TIME, PLEASE WAIT").  Later starts are quick.
+  - The mode screen, once.
+  - Your records (SCORES.DAT).
+
+If a file is damaged or from another version, delete it from vertex-racing/ and the
+game makes it again.  Keep VR.MD, CODE300.DAT and, if you care for them, your
+records in SCORES.DAT.
+
+
+Controls
+--------
+
+  Stick left / right   steer
+  Stick up             gas
+  Stick down           brake
+  Button 1             shift down
+  Button 2             shift up        (manual gearbox)
+  Button 3             view
+  Button 4             pause
+  Buttons 1 + 2 held   leave the race
+
+In the menus button 4 chooses and button 1 goes back.
+Hold buttons 2 + 3 while the game starts for the UVMC2's screen calibration.
+
+
+Speed
+-----
+
+This package runs the SVP's 3D code on an interpreter, which works with any
+copy of the ROM but is slower.  Building the game yourself with your ROM
+(`make bundle ROM=...`, see the source repository) translates that code at
+build time and runs faster.  A build made that way contains code from the
+ROM and is for your own use only: do not share it.
+
+
+Credits and licences
+--------------------
+
+See NOTICES.txt.  Virtua Racing is (C) 1994 SEGA; this project is not
+affiliated with or endorsed by SEGA.

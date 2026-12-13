@@ -1,0 +1,45 @@
+# build artifacts
+/build/
+
+# IDE
+.idea/
+.cache/
+compile_commands.json
+/cmake-build-*/
+
+# misc
+*.log
+.DS_Store
+
+# python
+__pycache__/
+
+# ROM-derived material (overlay dumps, disassembly listings, frames, the core build): local only
+/local/
+
+# UVMC2 build output and machine-local tool paths
+uvmc2/build_uvm2/
+uvmc2/local.mk
+uvmc2/vracer/build_uvm2/
+uvmc2/vracer/build300/
+uvmc2/vracer/build_draw/
+uvmc2/vracer/build300snd/
+uvmc2/vracer/local.mk
+uvmc2/fmbench/build_uvm2/
+uvmc2/fmbench/build300/
+
+# engine build output
+engine/build/
+tools/svp/ref_replay/ref_replay
+tools/svp/ref_replay/*.o
+tools/svp/ref_replay/shim/
+
+# dsh task scratch (commit-message drafts, reruns)
+/.scratch/
+
+# pygame-ce virtual environment for the PC front end
+.venv/
+uvmc2/vracer/build300s50/
+uvmc2/vracer/build_vrs*/
+uvmc2/vracer/build_*/
+/dist/

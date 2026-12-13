@@ -1,0 +1,78 @@
+{
+ "color_consistency": {
+  "lsb_left_seq": 1.9783,
+  "msb_left_rowswap": 2.0288,
+  "msb_left_seq": 1.7461
+ },
+ "fill_writes": 1422631,
+ "fill_writes_with_zero_nibble": 62116,
+ "frame_offset": 3,
+ "hypotheses_tried": [
+  "cell-interleaved 256x192, cumulative replay, fill overwrite skips zero: median recall 0.8109",
+  "linear 4bpp 256x192, cumulative replay: median recall 0.9172",
+  "cell-interleaved, nibble order reversed: median recall 0.8312",
+  "cell-interleaved, row pairs swapped (r^1): median recall 0.8291",
+  "cell-interleaved, DRAM reset at each scene: median recall 0.7077",
+  "cell-interleaved, fill overwrite replaces zero nibbles: median recall 0.8109",
+  "cell-interleaved, blitter overlay writes included: median recall 0.8196"
+ ],
+ "layout": "256x192 4bpp cell-interleaved picture: 12 strips of 16 rows; a 32-word block holds one x-cell's 16 rows (2 words per cell), block = strip*32 + xcell, word = base + block*32 + 2*row + word_in_cell; pixel x = xcell*8 + word_in_cell*4 + nibble (MSB left); buffers at word 0x0000 and 0x3000 alternate by scene parity.",
+ "median_f1": {
+  "blit": 0.6566,
+  "linear": 0.5964,
+  "main": 0.6482,
+  "nibble_rev": 0.6576,
+  "none": 0.6488,
+  "rowswap": 0.6561,
+  "scene": 0.604
+ },
+ "median_precision": {
+  "blit": 0.5569,
+  "linear": 0.4465,
+  "main": 0.5613,
+  "nibble_rev": 0.5618,
+  "none": 0.5622,
+  "rowswap": 0.5646,
+  "scene": 0.5613
+ },
+ "median_recall": {
+  "blit": 0.8196,
+  "linear": 0.9172,
+  "main": 0.8109,
+  "nibble_rev": 0.8312,
+  "none": 0.8109,
+  "rowswap": 0.8291,
+  "scene": 0.7077
+ },
+ "notes": [
+  "Scene k is race frames 4k..4k+3 and is compared with frame 4k+3.",
+  "Even scenes use buffer base 0x3000 (word 12288); odd scenes use base 0.",
+  "The rasterizer replay starts from a zeroed 64K-word DRAM array and applies all sig-2517 PM4 DRAM writes in log order up to frame 4k+3; fill writes (PCs 0x38-0x77) use nibble overwrite, other writes replace the word.",
+  "The 3D viewport is screen rows 15..206 (the 192-row picture area); HUD rectangles inside it are excluded by the task-9 boundary mask.",
+  "Fill writes: 1422631; 62116 contain a zero nibble; 124232 nibbles are skipped by overwrite mode.",
+  "The linear decode has higher recall (0.9172) but lower precision (0.4465) and F1 (0.5964); the chosen cell/MSB-left layout has the lowest colour-consistency entropy (1.7461 vs 1.9783 for reversed nibbles and 2.0288 for row swap).",
+  "Row-pair swap and reversed nibbles score slightly higher boundary F1 (0.6561 and 0.6576 vs 0.6482), but their colour-consistency entropy is worse, so they are decode artifacts.",
+  "Full replacement of fill nibbles gives F1 0.6488 vs 0.6482 for skip-zero; the frame metric cannot distinguish the overwrite rule, which is taken from the SVP doc.",
+  "The blitter variant has recall 0.8196 and F1 0.6566; it is outside the rasterizer-only replay.",
+  "The rasterizer does not draw the sky/background, so the decoded picture is incomplete; stale pixels from the previous same-parity scene remain in the cumulative replay."
+ ],
+ "overwrite_skips_zero": true,
+ "precision": {
+  "median": 0.5613,
+  "min": 0.3169,
+  "p10": 0.3827
+ },
+ "recall": {
+  "median": 0.8109,
+  "min": 0.622,
+  "p10": 0.7219
+ },
+ "scenes_checked": 150,
+ "viewport": {
+  "x0": 0,
+  "x1": 256,
+  "y0": 15,
+  "y1": 207
+ },
+ "zero_nibbles_skipped": 124232
+}

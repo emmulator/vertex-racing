@@ -1,0 +1,3 @@
+Z80 emulator by Nicolas Allemand (superzazu), MIT licence (see LICENSE).
+Source: https://github.com/superzazu/z80 (master, fetched 2026-11-26), unmodified.
+Used for the Genesis sound CPU in host builds (MD_Z80).

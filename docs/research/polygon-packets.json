@@ -1,0 +1,21 @@
+{
+ "coordinate_range": {
+  "x_max": 18654,
+  "x_min": -15872,
+  "y_max": 3265,
+  "y_min": -840
+ },
+ "edges_per_scene": {
+  "max": 1043,
+  "mean": 764.1,
+  "min": 485
+ },
+ "packets_explained_fraction": 1.0,
+ "polygons_per_scene": {
+  "max": 365,
+  "mean": 264.767,
+  "min": 153
+ },
+ "scenes": 150,
+ "tri_fraction": 0.119199
+}
