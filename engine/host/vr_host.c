@@ -17,6 +17,16 @@
  * frame); --load-state FILE skips the 1,820-frame boot and starts the race
  * from such a file.  --manual holds pad A with the seventh START press, as
  * vr_lib does, to select the manual gearbox.
+ *
+ * The cart's race-start files (vertex-racing/RA*.STA and .SND) for choices
+ * the cart has not yet made itself: --grid --save-state X.STA --save-sound
+ * X.SND with --svp-batch 32 (the console build's) and --level 0|1|2 (easy,
+ * normal, hard), or --free-run 0-3 (Free Run's laps index) with
+ * --boot-autoskip; --course and --manual as usual.  These two follow the
+ * cart's autostart_frame() frame by frame.  Checked 2026-12-12 against the
+ * console's own files: RACEAE/RAC2AE (no --boot-autoskip) and RACEAF0,
+ * RACEMF0, RAC3AF0 (with it) byte-identical; the .SND's FM state never is,
+ * because the console's FM runs in real time.
  */
 #define _POSIX_C_SOURCE 200809L
 
@@ -721,6 +731,60 @@ static uint8_t race_pad(int k)
 #define COURSE_PULSE_ON 4
 #define COURSE_PULSE_PERIOD 7
 
+/* --level / --free-run: the cart's autostart_frame() schedule, frame by frame
+ * (uvmc2/vracer/src/main.c), for the race-start files of the other choices.
+ * Virtua Racing's level goes into work RAM at frame 940, while the mode
+ * screen is up; Free Run walks the mode screen and its course screen. */
+#define CART_BOOT_FRAMES 700u
+#define CART_START_COUNT 10u
+#define CART_START_IDLE 55u
+#define CART_START_PERIOD 60u
+#define CART_RAM_LEVEL 0xFDC9u
+
+static uint8_t cart_pad(uint32_t f, int free_run, int laps, int course,
+                        int manual)
+{
+    uint32_t rel, index, pos;
+
+    if (f < CART_BOOT_FRAMES ||
+        f >= CART_BOOT_FRAMES + CART_START_COUNT * CART_START_PERIOD)
+        return 0;
+    rel = f - CART_BOOT_FRAMES;
+    index = rel / CART_START_PERIOD;
+    pos = rel % CART_START_PERIOD;
+    if (free_run) {
+        if (pos >= CART_START_IDLE)
+            return (index != 2u && index != 3u && index != 7u && index != 8u)
+                ? MD_START : 0;
+        if (index == 4u && pos < 5u)
+            return MD_RIGHT;
+        if (index == 8u && pos % COURSE_PULSE_PERIOD < COURSE_PULSE_ON) {
+            uint32_t k = pos / COURSE_PULSE_PERIOD;
+            uint32_t c = (uint32_t)course, l = (uint32_t)laps;
+
+            if (k < c)
+                return MD_RIGHT;
+            if (k == c)
+                return MD_DOWN;
+            if (k < c + 1u + l)
+                return MD_RIGHT;
+            if (k == c + 1u + l)
+                return MD_DOWN;
+            if (k == c + 2u + l && manual)
+                return MD_RIGHT;
+        }
+        return 0;
+    }
+    if (pos >= CART_START_IDLE)
+        return (manual && index == MANUAL_START_INDEX)
+            ? (uint8_t)(MD_START | MD_A) : MD_START;
+    if (index == MANUAL_START_INDEX && pos >= COURSE_PULSE_AT &&
+        pos < COURSE_PULSE_AT + (uint32_t)course * COURSE_PULSE_PERIOD &&
+        (pos - COURSE_PULSE_AT) % COURSE_PULSE_PERIOD < COURSE_PULSE_ON)
+        return MD_RIGHT;
+    return 0;
+}
+
 static void print_unknowns(const md_t *m)
 {
     uint32_t i;
@@ -1200,8 +1264,11 @@ int main(int argc, char **argv)
     uint32_t svp_iram_fetch = 0, svp_iram_data = 0;
     static md_poly_t polys[SVP_PACKET_MAX_POLYS];
     int skip = 0;
+    int boot_skip = 0;   /* --boot-autoskip */
     int manual = 0;
     int course = 0;
+    int level = -1;      /* --level: 0 easy, 1 normal, 2 hard (cart schedule) */
+    int free_laps = -1;  /* --free-run: laps index 0-3 (cart schedule) */
     int grid = 0;
     int no_input = 0;
     int fastforward = 1;
@@ -1252,6 +1319,22 @@ int main(int argc, char **argv)
                 return 2;
             }
             course = argv[i][0] - '0';
+        } else if (strcmp(argv[i], "--boot-autoskip") == 0) {
+            boot_skip = 1;
+        } else if (strcmp(argv[i], "--level") == 0) {
+            if (++i >= argc || argv[i][0] < '0' || argv[i][0] > '2' ||
+                argv[i][1] != '\0') {
+                fprintf(stderr, "vr_host: --level needs 0, 1 or 2\n");
+                return 2;
+            }
+            level = argv[i][0] - '0';
+        } else if (strcmp(argv[i], "--free-run") == 0) {
+            if (++i >= argc || argv[i][0] < '0' || argv[i][0] > '3' ||
+                argv[i][1] != '\0') {
+                fprintf(stderr, "vr_host: --free-run needs a laps index 0-3\n");
+                return 2;
+            }
+            free_laps = argv[i][0] - '0';
         } else if (strcmp(argv[i], "--save-state") == 0) {
             if (++i >= argc) {
                 fprintf(stderr, "vr_host: --save-state needs a file name\n");
@@ -1418,7 +1501,7 @@ int main(int argc, char **argv)
     }
     if (!rom_path) {
         fprintf(stderr, "usage: vr_host ROM [--skip] [--no-ff] [--no-fbskip] "
-                        "[--manual] [--course 0|1|2] [--grid] "
+                        "[--manual] [--course 0|1|2] [--level 0|1|2] [--free-run 0-3] [--boot-autoskip] [--grid] "
                         "[--no-input] [--pad-delay N] [--svp-batch N] [--ram FILE] "
                         "[--boot-ram FILE] [--polys FILE] [--polys2 FILE] "
                         "[--log-skipped FILE] [--charge FILE] "
@@ -1640,10 +1723,30 @@ int main(int argc, char **argv)
         boot_frames = 0;
     } else {
         /* tools/svp/race.py start_race() */
+        /* --boot-autoskip: the SVP's skips follow the game's picture
+         * command from power-on (md_set_svp_autoskip), as in the cart when
+         * a race is started after its demo has run. */
+        if (boot_skip)
+            md_set_svp_autoskip(&g_md, 1);
         if (run(&g_md, 700, 0, boot_file) != 0)
             goto fail;
         boot_frames += 700;
-        for (i = 0; i < 10; i++) {
+        if (level >= 0 || free_laps >= 0) {
+            uint32_t f;
+
+            for (f = CART_BOOT_FRAMES;
+                 f < CART_BOOT_FRAMES + CART_START_COUNT * CART_START_PERIOD;
+                 f++) {
+                if (level >= 0 && free_laps < 0 && f == 940u)
+                    g_md.ram[CART_RAM_LEVEL] = (uint8_t)level;
+                if (run(&g_md, 1,
+                        cart_pad(f, free_laps >= 0, free_laps, course, manual),
+                        boot_file) != 0)
+                    goto fail;
+            }
+            boot_frames += CART_START_COUNT * CART_START_PERIOD;
+        }
+        for (i = 0; level < 0 && free_laps < 0 && i < 10; i++) {
             uint8_t start_pad = MD_START;
 
             if (manual && (uint32_t)i == MANUAL_START_INDEX)
