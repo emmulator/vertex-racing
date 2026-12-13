@@ -459,8 +459,10 @@ sndvar:
 #   make -C uvmc2/vracer bundle ROM=/path/to/rom [CARD=/path/to/card]
 #       For your own use, one file with everything in it: the main build
 #       with the ROM's translation, its code file, the ROM as
-#       vertex-racing/VR.MD, the licence notices and, with CARD=, the
-#       recordings, states and records already on a card.
+#       vertex-racing/VR.MD, the licence notices, the race-start files of
+#       all 42 races (tools/engine/make_states.sh, so no race starts with
+#       "FIRST TIME") and, with CARD=, the recordings, states and records
+#       already on a card (a card's own state wins over a made one).
 #       -> local/bundle/vertex-racing-<version>-full.uvp
 #       ROM-derived from end to end: local/ only, never shared.
 #
@@ -520,6 +522,8 @@ bundle:
 	cp build_uvm2/$(VR_PROG).um2 $(BUNDLE_DIR)/card/
 	cp build_uvm2/CODE300.DAT $(BUNDLE_DIR)/card/$(VR_PROG)/
 	cp "$(ROM)" $(BUNDLE_DIR)/card/$(VR_PROG)/VR.MD
+	$(MAKE) -C $(ENGINE) build/host/vr_host_snd
+	$(REPO_ROOT)/tools/engine/make_states.sh $(ENGINE)/build/host/vr_host_snd "$(ROM)" $(BUNDLE_DIR)/card/$(VR_PROG) $(VR_SVP_BATCH)
 	@if [ -n "$(CARD)" ]; then for f in $(addprefix "$(CARD)"/$(VR_PROG)/,$(CARD_FILES)); do \
 	    [ -f "$$f" ] && cp "$$f" $(BUNDLE_DIR)/card/$(VR_PROG)/ && echo "bundle: + $$(basename "$$f")"; done; true; fi
 	$(MAKE) -f $(firstword $(MAKEFILE_LIST)) notices NOTICES_OUT=$(BUNDLE_DIR)/card/$(VR_PROG)/NOTICES.TXT

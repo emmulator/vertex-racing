@@ -43,8 +43,9 @@ needed.  They come from your ROM, so they are not in this package:
   - The demo.  The first time the demo plays it is recorded ("RECORDING
     DEMO" on the screen); let it run to the end, about three minutes.  After
     that it plays from the card.
-  - Each course and gearbox the first time you race it ("STARTING RACE,
-    FIRST TIME, PLEASE WAIT").  Later starts are quick.
+  - Each course, gearbox and level the first time you race it ("STARTING
+    RACE, FIRST TIME, PLEASE WAIT").  Later starts are quick.  A build of
+    your own (make bundle) comes with all of them.
   - The mode screen, once.
   - Your records (SCORES.DAT).
 

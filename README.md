@@ -106,17 +106,22 @@ The game makes a few files of its own in `vertex-racing/` the first time they ar
 
 - the demo, recorded the first time it plays ("RECORDING DEMO"; let it run to the end, about three minutes). While
   it records, the SEGA logo and the ranking are shown in a plainer form; played back they are complete.
-- each course and gearbox the first time you race it ("STARTING RACE, FIRST TIME, PLEASE WAIT");
 - the mode screen, once;
 - your records, `SCORES.DAT`.
 
-To carry these to another card, or keep them through a rebuild, give the card to the bundle:
+A race starts from a snapshot of the game on the starting grid, one for each course, gearbox and level (and each
+Free Run lap count). `make bundle` makes all 42 of them from your ROM on the PC (`tools/engine/make_states.sh`,
+about 20 seconds), so no race has to stop for "STARTING RACE, FIRST TIME, PLEASE WAIT". A package without them,
+such as the release `.uvp`, makes each one on the cartridge the first time you race it.
+
+To carry the game's own files to another card, or keep them through a rebuild, give the card to the bundle:
 
 ```sh
 make bundle ROM="/path/to/rom.md" CARD=/run/media/you/UVMC2
 ```
 
-It adds the card's demo recording, states and records to the package. After a new build, delete a file the game
+It adds the card's demo recording, states and records to the package; a state from the card is used in place of
+the one made on the PC. After a new build, delete a file the game
 complains about and it is made again.
 
 ### Other targets
