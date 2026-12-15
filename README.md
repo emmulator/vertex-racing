@@ -146,6 +146,24 @@ make host                    # the engine's PC programs (engine/build/host/)
 In the menus button 4 chooses and button 1 goes back. Hold buttons 2 + 3 while the game starts for the UVMC2's
 screen calibration.
 
+To change the controls, choose CONTROLS, the last row of the game's OPTIONS screen, with button 4. It lists the
+race's six (shift down, shift up, view, pause, gas, brake), each with the button or stick end it is on. Pick a line
+with the stick; a button pressed there is given to that control, and the stick sideways steps it through the six
+inputs. The control that had the input takes the old one in exchange, so gas and brake on buttons 1 and 2 put the
+gearbox on the stick. DEFAULTS puts them back; BACK returns to the options. The choice is kept on the card
+(`.conf/VRACER.CFG`) and applies to the race only: the menus stay on the buttons as printed, and leaving a race stays
+on buttons 1 + 2 held, whatever is on them.
+
+The OPTIONS screen also has a HUD row under LEVEL, with three settings. MINIMAL is the speed, the time left, the
+place, the gear and the engine-speed bar, with a finished lap's time shown for four seconds at the right of the second row. MEDIUM adds the lap's
+running time in the upper right corner, shows the finished lap's time under it for those four seconds, and marks
+14,000 on the engine-speed bar (where the game's dial turns yellow; the longer tick at 15,000 is where it turns
+red). FULL also names the speed and the time (SPD, TIME). Every readout keeps one place at all three levels,
+whatever its value, so a printed overlay fits them all. Everything in the HUD is drawn before the scenery and
+takes its share of the picture's 26,400 bus cycles: the lap clock about 1,400, a letter about 200. The choice is
+kept on the card (`vertex-racing/HUD.DAT`). The cart's log (`tools/vrlog.sh`) carries `hud=` (0, 1, 2) and
+`lapcyc=`, the lap times' cycles, on its `VRCORE cut` line.
+
 ## What is where
 
 - `engine/` — the engine in portable C: the Genesis machine, the SVP interpreter and translator, sound, the vector

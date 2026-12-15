@@ -67,6 +67,30 @@ Controls
   Buttons 1 + 2 held   leave the race
 
 In the menus button 4 chooses and button 1 goes back.
+
+The controls can be changed: CONTROLS, the last row of the OPTIONS screen,
+opens a page with the six of them (gas, brake, the two shifts, view, pause).
+Choose a control, then press the button or push the stick up or down for it;
+the two swap.  DEFAULTS puts them back, BACK returns to the options.  The
+choice is kept on the card.  The menus stay on the printed buttons, and
+leaving a race stays on buttons 1 + 2.
+
+
+The HUD
+-------
+
+HUD, the second row of the OPTIONS screen, has three settings:
+
+  MINIMAL   speed, time left, place, gear, the engine-speed bar; a finished
+            lap's time shows for four seconds
+  MEDIUM    also the lap's running time in the upper right corner, and a
+            mark at 14,000 on the engine-speed bar
+  FULL      also the names SPD and TIME before the two numbers
+
+Every readout has the same place at all three settings.  The more the HUD
+draws, the less beam time is left for scenery: MEDIUM and FULL each cost a
+little of the picture's detail in busy moments.  The choice is kept on the
+card.
 Hold buttons 2 + 3 while the game starts for the UVMC2's screen calibration.
 
 

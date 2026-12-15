@@ -298,6 +298,7 @@ void DRAW_FN(draw_rect)(int x0, int y0, int x1, int y1, int bright)
 #define HUD_ROW1_Y  121
 #define HUD_ROW2_Y  105
 #define HUD_TEXT_SIZE 6
+#define HUD_GEAR_COL 9      /* the second row's column of the gear's G */
 #define HUD_RPM_X   (-78)
 #define HUD_RPM_W   190
 #define HUD_RPM_Y   86
@@ -314,6 +315,19 @@ static int put_u32(char *dst, uint32_t v)
     } while (v != 0u);
     while (n > 0)
         dst[k++] = tmp[--n];
+    return k;
+}
+
+/* The same, right-aligned in `width` columns (more if it needs them). */
+static int put_u32w(char *dst, uint32_t v, int width)
+{
+    char tmp[10];
+    int n = put_u32(tmp, v), k = 0, i;
+
+    while (k + n < width)
+        dst[k++] = ' ';
+    for (i = 0; i < n; i++)
+        dst[k++] = tmp[i];
     return k;
 }
 
@@ -407,7 +421,7 @@ static void draw_map(const vr_map_t *m)
 
 void DRAW_FN(draw_hud)(uint16_t speed, uint8_t pos, uint8_t time, int manual,
                        uint8_t gearbox, uint8_t gear, uint8_t cut,
-                       uint16_t rpm, const vr_map_t *map)
+                       uint16_t rpm, const vr_map_t *map, int level)
 {
     char line[48];
     int n;
@@ -417,12 +431,19 @@ void DRAW_FN(draw_hud)(uint16_t speed, uint8_t pos, uint8_t time, int manual,
      * the time as bare numbers, P and G for the position and the gear, and
      * no cut readout. */
 #if VR_HUD_LEAN
-    n = put_u32(line, speed);
+    /* `level` is the options' HUD: 0 MINIMAL, 1 MEDIUM, 2 FULL.  FULL names
+     * the two numbers.  Every readout has one place at all three levels and
+     * whatever its value (for a printed overlay): the speed ends in the
+     * row's column 6, the time in column 15, the names are in the columns
+     * before them or those are blank (a blank costs nothing). */
+    n = put_str(line, level >= 2 ? "SPD " : "    ");
+    n += put_u32w(line + n, speed, 3);
     if (time < 0xF0u) {   /* Free Run (0xF0 + its laps' index) has no clock */
-        n += put_str(line + n, "    ");
-        n += put_u32(line + n, time);
+        n += put_str(line + n, level >= 2 ? "  TIME " : "       ");
+        n += put_u32w(line + n, time, 2);
     }
 #else
+    (void)level;
     n = put_str(line, "SPEED ");
     n += put_u32(line + n, speed);
     if (time < 0xF0u) {   /* Free Run (0xF0 + its laps' index) has no clock */
@@ -449,7 +470,9 @@ void DRAW_FN(draw_hud)(uint16_t speed, uint8_t pos, uint8_t time, int manual,
         if (g > 7u)
             g = 0;
 #if VR_HUD_LEAN
-        n += put_str(line + n, "   G");
+        while (n < HUD_GEAR_COL)   /* the gear's one place (as above) */
+            line[n++] = ' ';
+        n += put_str(line + n, "G");
 #else
         n += put_str(line + n, "  GEAR ");
 #endif
@@ -460,13 +483,13 @@ void DRAW_FN(draw_hud)(uint16_t speed, uint8_t pos, uint8_t time, int manual,
 
     /* The engine-speed bar: 6,000..17,000 over HUD_RPM_W units, as the game's
      * own dial; a tick at 15,000, where the automatic gearbox shifts up, and
-     * one at the 17,000 limit.  From the shift point on the bar is drawn
-     * twice, so it is brighter.  Three strokes, four when it is time to
-     * shift. */
+     * one at the 17,000 limit; at MEDIUM and FULL a short one at 14,000.
+     * From the shift point on the bar is drawn twice, so it is brighter. */
     {
         const int32_t x0 = HUD_RPM_X, y = HUD_RPM_Y;
         int32_t r = (int32_t)rpm - 6000;
         int32_t xs = x0 + (int32_t)(9000 * HUD_RPM_W / 11000);
+        int32_t xy = x0 + (int32_t)(8000 * HUD_RPM_W / 11000);
         int32_t xe;
         pen_t pen;
 
@@ -482,6 +505,13 @@ void DRAW_FN(draw_hud)(uint16_t speed, uint8_t pos, uint8_t time, int manual,
                 pen_begin(&pen, xe * VPY_SCALE, (y - 1) * VPY_SCALE);
                 pen_line(&pen, x0 * VPY_SCALE, (y - 1) * VPY_SCALE);
             }
+        }
+        /* The game's dial is grey to 14,000, yellow to 15,000 and red from
+         * there (read off its picture): a short tick where the yellow
+         * starts (MEDIUM and FULL), the full one where the red does. */
+        if (level >= 1) {
+            pen_begin(&pen, xy * VPY_SCALE, (y + 2) * VPY_SCALE);
+            pen_line(&pen, xy * VPY_SCALE, (y - 2) * VPY_SCALE);
         }
         pen_begin(&pen, xs * VPY_SCALE, (y - 4) * VPY_SCALE);
         pen_line(&pen, xs * VPY_SCALE, (y + 4) * VPY_SCALE);

@@ -44,7 +44,7 @@ void draw_path(const int8_t *pts, int n, int ox, int oy, int bright);
 void draw_rect(int x0, int y0, int x1, int y1, int bright);
 void draw_hud(uint16_t speed, uint8_t pos, uint8_t time, int manual,
               uint8_t gearbox, uint8_t gear, uint8_t cut, uint16_t rpm,
-              const vr_map_t *map);
+              const vr_map_t *map, int level);
 void draw_block(const uint8_t *block, uint32_t len);
 
 #endif /* VRACER_DRAW_BLOCK_H */

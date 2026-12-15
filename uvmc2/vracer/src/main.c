@@ -23,6 +23,8 @@
 #include "vpy.h"
 #include "uvm2_bus.h"
 #include "uvm2_draw.h"
+#include "uvm2_config.h"
+#include "uvm2_led.h"
 #include "uvm2_sd.h"
 #include "uvm2_psram.h"
 #include "hardware/flash.h"
@@ -324,6 +326,15 @@ extern volatile uint32_t uvm2_filler_cap;
 #define RAM_RPM      0x9080u
 
 /* Stick thresholds in VPy units (0..127), hardware-tested constants. */
+/* The console's own button n (1..4), whatever the player's map says: the
+ * menus keep "button 4 chooses, button 1 goes back".  vpy_j1_button() is
+ * answered with the map applied (uvm2_svc.c). */
+extern volatile uint8_t uvm2_cached_buttons;   /* core 1's copy, active low */
+static inline int phys_button(int n)
+{
+    return ((uint8_t)~uvm2_cached_buttons >> (n - 1)) & 1;
+}
+
 #define STICK_ON  40
 #define STICK_OFF 20
 
@@ -1340,6 +1351,103 @@ static int ensure_code(void)
 void __real_uvm2_config_boot_combo(void);
 void __real_uvm2_options_boot(void);
 
+/* The player's own map of the race's controls: the SDK keeps it (in
+ * .conf/VRACER.CFG) and applies it (uvm2_pad_actions); the page that changes
+ * it is this program's (controls_page), because the SDK's own does not fit
+ * this program's command lists.  The SDK calls this before the game's main. */
+void uvm2_game_settings(void)
+{
+    uvm2_config_title("VERTEX RACING");
+    uvm2_config_game("VRACER", UVM2_SETTING_BUTTONS);
+    uvm2_config_buttons("SHIFT DOWN", "SHIFT UP", "VIEW", "PAUSE");
+    uvm2_config_stick("STEER", "GAS", "BRAKE");
+    uvm2_config_load();
+}
+
+/* The controls page, opened from the options' CONTROLS row (live_step).
+ * Six lines, the race's controls, each with the button or stick end it is
+ * on.  The stick up and down picks a line; there a button pressed is given
+ * to that control, and the stick sideways steps it through the six inputs.
+ * The control that had the input takes this one's old one, so each keeps
+ * one.  Any button on DEFAULTS puts them back, on BACK returns to the
+ * options and saves the map.  The menus are not changed by any of this
+ * (phys_button).  Core 0 runs it a game frame at a time (controls_step);
+ * core 1 draws it (draw_controls). */
+#define CTL_ROWS   8
+static volatile uint8_t g_ctl_open;   /* the page is up, over the options */
+static volatile uint8_t g_ctl_sel;
+static uint8_t g_ctl_prev;            /* the buttons, last frame */
+static uint8_t g_ctl_armed;           /* the stick has been back to rest */
+static int32_t g_ctl_start;           /* the map when the page opened */
+
+static void VR_COLD_FN controls_give(int e, int p)
+{
+    int phys[6], i;
+    int32_t m = 0;
+
+    for (i = 0; i < 6; i++)
+        phys[i] = uvm2_buttons_phys(i);
+    for (i = 0; i < 6; i++)
+        if (i != e && phys[i] == p)
+            phys[i] = phys[e];
+    phys[e] = p;
+    for (i = 0; i < 6; i++)
+        m = m * 10 + phys[i] + 1;
+    uvm2_buttons_set(m);
+}
+
+static void VR_COLD_FN controls_open(void)
+{
+    g_ctl_sel = 0;
+    g_ctl_prev = 0x0F;   /* the press that opened it is not one for it */
+    g_ctl_armed = 0;
+    g_ctl_start = uvm2_setting_buttons;
+    g_ctl_open = 1;
+}
+
+/* One game frame of the page; x and y are the stick. */
+static void VR_COLD_FN controls_step(int x, int y)
+{
+    uint8_t b = (uint8_t)((phys_button(1) ? 1 : 0) | (phys_button(2) ? 2 : 0) |
+                          (phys_button(3) ? 4 : 0) | (phys_button(4) ? 8 : 0));
+    uint8_t pressed = (uint8_t)(b & ~g_ctl_prev);
+    int sel = g_ctl_sel, sx = 0, sy = 0, i;
+
+    g_ctl_prev = b;
+    if (x > -STICK_OFF && x < STICK_OFF && y > -STICK_OFF && y < STICK_OFF) {
+        g_ctl_armed = 1;
+    } else if (g_ctl_armed && (y > STICK_ON || y < -STICK_ON)) {
+        g_ctl_armed = 0;
+        sy = y > STICK_ON ? -1 : 1;
+    } else if (g_ctl_armed && (x > STICK_ON || x < -STICK_ON)) {
+        g_ctl_armed = 0;
+        sx = x > STICK_ON ? 1 : -1;
+    }
+    if (sy) {
+        sel = (sel + CTL_ROWS + sy) % CTL_ROWS;
+        g_ctl_sel = (uint8_t)sel;
+    }
+    if (sel < 6 && sx) {
+        controls_give(sel, (uvm2_buttons_phys(sel) + 6 + sx) % 6);
+        return;
+    }
+    if (!pressed)
+        return;
+    if (sel == 7) {
+        if (uvm2_setting_buttons != g_ctl_start)
+            (void)uvm2_config_save();
+        g_ctl_open = 0;
+        return;
+    }
+    if (sel == 6) {
+        uvm2_buttons_set(123456);
+        return;
+    }
+    for (i = 0; !(pressed & (1u << i)); i++)
+        ;
+    controls_give(sel, i);
+}
+
 /* This game has no romset zip.  The SDK's loader would return at once, but
  * linking it keeps its card search in SRAM (about 800 bytes), so it is
  * wrapped away (Makefile, --wrap). */
@@ -1348,11 +1456,64 @@ void __wrap_uvm2_romzip_load(void)
 {
 }
 
+/* A CPU fault leaves a record on the card, vertex-racing/FAULT.BIN: 32
+ * words (little-endian; layout in fault_record).  The SDK's handler only lights the LED
+ * red; this one is put in its place in the vector table (both cores share
+ * it), writes the record and then lights the LED the same way.  It runs in
+ * SRAM, on a stack of its own choosing (the fault may be the stack's). */
+int __real_uvm2_sd_write(const char *path, const unsigned char *data,
+                         uint32_t n) __attribute__((weak));
+extern uint32_t __StackTop[];
+static uint32_t g_fault[32];
+
+static void __attribute__((noreturn, used)) fault_record(uint32_t *sp,
+                                                         uint32_t exc_lr)
+{
+    uint32_t i;
+
+    g_fault[0] = 0x464C5431u;                          /* 'FLT1' */
+    g_fault[1] = *(volatile uint32_t *)0xD0000000u;    /* which core */
+    g_fault[2] = (uint32_t)sp;
+    g_fault[3] = exc_lr;
+    g_fault[4] = *(volatile uint32_t *)0xE000ED28u;    /* CFSR */
+    g_fault[5] = *(volatile uint32_t *)0xE000ED2Cu;    /* HFSR */
+    g_fault[6] = *(volatile uint32_t *)0xE000ED34u;    /* MMFAR */
+    g_fault[7] = *(volatile uint32_t *)0xE000ED38u;    /* BFAR */
+    /* r0-r3, r12, lr, pc, xpsr as stacked, then what was above them */
+    for (i = 0; i < 24u; i++)
+        g_fault[8u + i] = ((uint32_t)(sp + i) >= 0x20000000u &&
+                           (uint32_t)(sp + i) < 0x20082000u) ? sp[i] : 0;
+    if (__real_uvm2_sd_write)
+        (void)__real_uvm2_sd_write(VR_DIR "FAULT.BIN",
+                                   (const unsigned char *)g_fault,
+                                   sizeof g_fault);
+    else
+        (void)uvm2_sd_write(VR_DIR "FAULT.BIN",
+                            (const unsigned char *)g_fault, sizeof g_fault);
+    for (;;)
+        uvm2_led_rgb(255, 0, 0);
+}
+
+static void __attribute__((naked)) fault_entry(void)
+{
+    __asm volatile(
+        "tst lr, #4\n"
+        "ite eq\n"
+        "mrseq r0, msp\n"
+        "mrsne r0, psp\n"
+        "mov r1, lr\n"
+        "ldr r2, =__StackTop\n"
+        "msr msp, r2\n"
+        "b fault_record\n");
+}
+
 void __wrap_uvm2_config_boot_combo(void)
 {
 #ifdef M68K_PROFILE
     return;
 #else
+    /* the vector table is in RAM (VTOR); entry 3 is the hard fault */
+    (*(uint32_t **)0xE000ED08u)[3] = (uint32_t)fault_entry | 1u;
     if (ensure_code())
         __real_uvm2_config_boot_combo();
 #endif
@@ -1363,8 +1524,11 @@ void __wrap_uvm2_options_boot(void)
 #ifdef M68K_PROFILE
     return;
 #else
-    if (ensure_code())
-        __real_uvm2_options_boot();
+    /* Nothing is drawn here: the SDK's USB monitor comes up a step at each
+     * frame drawn, and brought up before the game's own start-up it was
+     * left with a zeroed handler; the first USB interrupt then faulted
+     * (FAULT.BIN of 12-14: the monitor's counted_irq calling address 0). */
+    (void)ensure_code();
 #endif
 }
 
@@ -1632,6 +1796,50 @@ static int VR_COLD_FN save_state_file(void)
 static volatile uint32_t g_lap_flash;   /* 0x00mmsshh, 0: nothing to show */
 static uint32_t g_lap_flash_end;
 static uint32_t g_laps_seen;
+
+/* The options' HUD row.  MINIMAL is the HUD of 1.0.2, its readouts moved to
+ * the places they have at every level (draw_hud).  MEDIUM adds the lap's
+ * running time in the upper right corner (with the finished lap's time
+ * under it for four seconds) and the tachometer's 14,000 tick.  FULL also
+ * names the speed and the time.  The game's lap clock is three bytes at
+ * 0xFFD866: the minutes, then the seconds and the frames, each counting up
+ * from -60 to 0 (the game copies them to the lap table at 0x2B5F8, frames
+ * as hundredths). */
+#define RAM_LAP_CLOCK 0xD866u
+#define LAP_NOW_VALID 0x80000000u
+#define HUD_FILE      VR_DIR "HUD.DAT"
+#define HUD_MINIMAL 0u
+#define HUD_MEDIUM  1u
+#define HUD_FULL    2u
+static volatile uint8_t g_hud;                 /* HUD_MINIMAL .. HUD_FULL */
+static uint8_t g_hud_saved;
+static volatile uint32_t g_lap_now;            /* LAP_NOW_VALID | 0x00mmsshh */
+static volatile uint32_t g_hud_cyc;           /* the lap times' bus cycles: the
+                                                * window's largest (the log) */
+
+static uint32_t to_bcd(uint32_t v)
+{
+    return (v / 10u) << 4 | v % 10u;
+}
+
+static void VR_COLD_FN hud_load(void)
+{
+    uvm2_sd_file f;
+    uint8_t b = 0;
+
+    if (uvm2_sd_open(HUD_FILE, &f) && f.len == 1u &&
+        uvm2_sd_next(&f, &b, 1u) == 1u)
+        g_hud = b <= HUD_FULL ? b : HUD_MINIMAL;
+    g_hud_saved = g_hud;
+}
+
+static void VR_COLD_FN hud_save(void)
+{
+    uint8_t b = g_hud;
+
+    if (b != g_hud_saved && uvm2_sd_write(HUD_FILE, &b, 1u))
+        g_hud_saved = b;
+}
 static volatile uint8_t g_res_lap[LAPS_MAX][3];
 static volatile uint8_t g_res_n, g_res_course;
 
@@ -1651,12 +1859,27 @@ static void lap_watch(void)
             g_lap_flash_end = g_race_frames + 240u;
         }
     }
+    {
+        uint32_t m = md_ram8(&g_md, RAM_LAP_CLOCK);
+        uint32_t sec = (uint8_t)(md_ram8(&g_md, RAM_LAP_CLOCK + 1u) + 60u);
+        uint32_t fr = (uint8_t)(md_ram8(&g_md, RAM_LAP_CLOCK + 2u) + 60u);
+
+        if (m > 9u)
+            m = 9;
+        if (sec > 59u)
+            sec = 59;
+        if (fr > 59u)
+            fr = 59;
+        g_lap_now = LAP_NOW_VALID | m << 16 | to_bcd(sec) << 8 |
+                    to_bcd(fr * 5u / 3u);
+    }
 }
 
 static void VR_COLD_FN race_reset(void)
 {
     g_lap_flash = 0;
     g_laps_seen = 0;
+    g_lap_now = 0;
     md_discard_scene(&g_md);
     g_last_scene_done = md_scene_count(&g_md);
     g_race_frames = 0;
@@ -2088,8 +2311,8 @@ static uint32_t demo_sega(uint32_t f)
  * picture that is due.  Core 1 draws what g_rec->show points at. */
 static void VR_COLD_FN play_pass(void)
 {
-    int held = vpy_j1_button(1) || vpy_j1_button(2) ||
-               vpy_j1_button(3) || vpy_j1_button(4);
+    int held = phys_button(1) || phys_button(2) ||
+               phys_button(3) || phys_button(4);
     uint32_t f = g_race_frames;
     uint32_t i, show;
 
@@ -2718,28 +2941,63 @@ static int put_str_m(char *d, const char *s);
 static volatile uint8_t g_optv[5];   /* row, level, B.G.M., S.E., VOICE */
 static volatile char g_optname[3][OPT_NAME_MAX];
 
+static void draw_controls(void)
+{
+    static const char *const name[CTL_ROWS] = {
+        "SHIFT DOWN", "SHIFT UP", "VIEW", "PAUSE", "GAS", "BRAKE",
+        "DEFAULTS", "BACK" };
+    static const char *const input[6] = {
+        "BUTTON 1", "BUTTON 2", "BUTTON 3", "BUTTON 4", "STICK UP",
+        "STICK DOWN" };
+    int sel = g_ctl_sel, i;
+
+    draw_text_centered("CONTROLS", 116, 9);
+    for (i = 0; i < CTL_ROWS; i++) {
+        int y = 84 - 21 * i - (i >= 6 ? 8 : 0);
+
+        draw_text_left(name[i], -92, y, 6);
+        if (i < 6)
+            draw_text_left(input[uvm2_buttons_phys(i) % 6], 14, y, 6);
+        if (i == sel)
+            draw_rect(-100, y - 16, 100, y + 5, 127);
+    }
+    draw_text_centered(sel < 6 ? "BUTTON OR STICK SIDEWAYS" : "ANY BUTTON",
+                       -104, 5);
+}
+
 static void draw_options(uint32_t level)
 {
     static const char *const lname[3] = { "EASY", "NORMAL", "HARD" };
-    static const char *const label[4] = { "LEVEL", "BGM", "SE", "VOICE" };
+    static const char *const label[6] = { "LEVEL", "HUD", "BGM", "SE", "VOICE",
+                                          "CONTROLS" };
+    static const char *const hname[3] = { "MINIMAL", "MEDIUM", "FULL" };
     uint32_t row = g_optv[0], r;
     char line[OPT_NAME_MAX + 1u];
 
     (void)level;
+    if (g_ctl_open) {
+        draw_controls();
+        return;
+    }
     draw_text_centered("OPTIONS", 116, 9);
     /* The game's rows are LEVEL, B.G.M., S.E., VOICE, CONTROL, EXIT: the
-     * last two are not shown and not reached (live_step).  Two columns,
-     * each from its left edge. */
-    for (r = 0; r < 4u; r++) {
-        int y = 72 - 36 * (int)r;
+     * last two are not shown and not reached.  The second row here and
+     * the last, HUD and CONTROLS, are the cart's own (live_step).  Two
+     * columns, each from its left edge. */
+    for (r = 0; r < 6u; r++) {
+        int y = 78 - 27 * (int)r;
         uint32_t n = 0, k;
         int size;
 
         if (r == 0u) {
             n = (uint32_t)put_str_m(line, lname[g_optv[1] < 3u ? g_optv[1] : 1u]);
+        } else if (r == 1u) {
+            n = (uint32_t)put_str_m(line, hname[g_hud < 3u ? g_hud : 0u]);
+        } else if (r == 5u) {
+            line[0] = 0;   /* CONTROLS: button 4 opens its page */
         } else {
             for (k = 0; k < OPT_NAME_MAX - 1u; k++) {
-                char c = g_optname[r - 1u][k];
+                char c = g_optname[r - 2u][k];
 
                 if (c == 0)
                     break;
@@ -2791,6 +3049,22 @@ static int put_time(char *d, const volatile uint8_t *t)
     d[6] = (char)('0' + (t[2] & 15u));
     d[7] = 0;
     return 7;
+}
+
+/* A lap time (0x00mmsshh, BCD) centred on cx. */
+#define HUD_CLOCK_X 60
+#define HUD_CLOCK_Y 121
+#define HUD_ROW2_Y  105   /* the HUD's second text row (draw_block.c) */
+static void draw_lap_time(uint32_t lap, int cx, int y, int size)
+{
+    char line[8];
+    uint8_t t[3];
+
+    t[0] = (uint8_t)(lap >> 16);
+    t[1] = (uint8_t)(lap >> 8);
+    t[2] = (uint8_t)lap;
+    put_time(line, t);
+    draw_text_cx(line, cx, y, size);
 }
 
 static void draw_gameover(void)
@@ -3128,25 +3402,31 @@ static void draw_view(const vr_view_t *v, const uint8_t *block,
     }
     /* The HUD first: when a busy scene fills the command list, the SDK drops
      * the strokes that come last, and those should be scenery, not the HUD. */
+    uint32_t hud_c0 = uvm2_list_cycles();
+
     {
-        uint32_t lap = g_lap_flash;
+        /* MEDIUM and FULL: the lap's clock in the corner.  At every level
+         * the lap just finished shows for four seconds in the row under
+         * it: one place for each, whatever the level. */
+        uint32_t now = g_lap_now, lap = g_lap_flash;
 
-        if (lap != 0u) {   /* a lap just finished: its time, for 4 s */
-            char line[8];
-            uint8_t t[3];
+        if (g_hud != HUD_MINIMAL && (now & LAP_NOW_VALID))
+            draw_lap_time(now, HUD_CLOCK_X, HUD_CLOCK_Y, 6);
+        if (lap != 0u)
+            draw_lap_time(lap, HUD_CLOCK_X, HUD_ROW2_Y, 6);
+    }
+    {   /* what the lap times cost this picture, for the log */
+        uint32_t d = uvm2_list_cycles() - hud_c0;
 
-            t[0] = (uint8_t)(lap >> 16);
-            t[1] = (uint8_t)(lap >> 8);
-            t[2] = (uint8_t)lap;
-            put_time(line, t);
-            draw_text_cx(line, 50, 121, 6);
-        }
+        if (d > g_hud_cyc)
+            g_hud_cyc = d;
     }
     draw_hud((uint16_t)v->speed, (uint8_t)v->pos,
              (v->manual >> 11) & 1u ? (uint8_t)(0xF0u | ((v->manual >> 12) & 3u))
                  : (uint8_t)v->time,
              (int)(v->manual & 1u), (uint8_t)v->gearbox, (uint8_t)(v->gear & 0xFFu),
-             (uint8_t)v->cut, (uint16_t)(v->gear >> 8), &g_map);
+             (uint8_t)v->cut, (uint16_t)(v->gear >> 8), &g_map,
+             (int)g_hud);
     if (have_block)
         draw_block(block, block_len);
 }
@@ -3566,10 +3846,14 @@ static uint32_t g_over_wait;   /* frames the clock has been at 0 */
 static uint8_t race_pad(void)
 {
     uint8_t pad = 0;
-    int b1 = vpy_j1_button(1);
-    int b2 = vpy_j1_button(2);
-    int b3 = vpy_j1_button(3);
-    int b4 = vpy_j1_button(4);
+    /* The race's six controls go through the player's map (the SDK's
+     * CONTROLS screen): its four buttons, and gas and brake, each on any
+     * button or on the stick's up or down. */
+    uint8_t act = uvm2_pad_actions();
+    int b1 = act & 1;
+    int b2 = act & 2;
+    int b3 = act & 4;
+    int b4 = act & 8;
     int x = vpy_j1_x();
     int y = vpy_j1_y();
     int btns;
@@ -3603,9 +3887,12 @@ static uint8_t race_pad(void)
         pad |= MD_LEFT;
     else if (g_stick_x > 0)
         pad |= MD_RIGHT;
-    if (g_stick_y > 0)
+    /* Gas and brake as wired keep this program's own stick thresholds (the
+     * SDK's "down" wants the stick pushed fully); moved to a button, or to
+     * the other end of the stick, they are the map's. */
+    if (uvm2_buttons_phys(4) == 4 ? g_stick_y > 0 : (act & UVM2_ACT_UP) != 0)
         pad |= MD_B; /* gas */
-    else if (g_stick_y < 0)
+    if (uvm2_buttons_phys(5) == 5 ? g_stick_y < 0 : (act & UVM2_ACT_DOWN) != 0)
         pad |= MD_A; /* brake */
 
     /* The cut is always the automatic one: the most detail that keeps the
@@ -3620,7 +3907,10 @@ static uint8_t race_pad(void)
     if (b4)
         pad |= MD_START;
     g_prev_btn = btns;
-    if (!(b1 && b2))
+    /* Leaving the race is the console's buttons 1 and 2, whatever is on
+     * them: a map can put shift down and shift up on the stick's two ends,
+     * which cannot be held together. */
+    if (!(phys_button(1) && phys_button(2)))
         g_quit_hold = 0;
     else if (g_quit_hold == 0u)
         g_quit_hold = uvm2_now_us() | 1u;
@@ -3667,6 +3957,13 @@ static uint8_t race_pad(void)
                                      * the race by itself (code at 0x2D0C6) */
 #define LIVE_BOOT_FRAMES 960u
 static uint8_t g_live;         /* 0 off, 1 on the way to the mode screen, 2 on */
+static uint8_t g_live_hudrow;  /* the options' cursor is on the cart's HUD row */
+static uint8_t g_live_side;    /* stick sideways, last frame */
+static uint8_t g_live_vert;    /* stick up or down, last frame */
+static uint8_t g_live_thru;    /* left the HUD row downwards: DOWN goes on */
+static uint8_t g_live_ctlrow;  /* the options' cursor is on the cart's CONTROLS */
+static uint8_t g_live_hold;    /* left that row upwards: UP waits for a release */
+static uint8_t g_live_b4;      /* button 4, last frame */
 static uint8_t g_live_opt;     /* 0 mode screen, 1 opening the options, 2 in
                                 * them, 3 leaving them, 4 opening the course
                                 * screen, 5 on it, 6 leaving it */
@@ -3854,13 +4151,14 @@ static void VR_COLD_FN live_step(int start)
         g_live_pulse = 0;
         g_over = SCR_OPTIONS;
     }
-    b1 = vpy_j1_button(1) != 0;
-    if (g_live_opt == 2u && b1 && !g_live_b1) {
+    b1 = phys_button(1) != 0;
+    if (g_live_opt == 2u && b1 && !g_live_b1 && !g_ctl_open) {
         /* Button 1 leaves (the game's START). */
         uint32_t lv = md_ram8(&g_md, RAM_OPT_LEVEL);
 
         if (lv < 3u)
             g_level = (uint8_t)lv;
+        hud_save();
         g_live_opt = 3;
         g_live_pulse = 0;
         g_over = SCR_MODE;
@@ -3948,23 +4246,91 @@ static void VR_COLD_FN live_step(int start)
             } else {
                 if (g_live_optn < 255u)
                     g_live_optn++;
-                if (x > STICK_ON) pad |= MD_RIGHT;
-                if (x < -STICK_ON) pad |= MD_LEFT;
-                if (y > STICK_ON) pad |= MD_UP;
-                /* VOICE is the last row here: the game's CONTROL has
-                 * nothing for this pad and its EXIT is button 1. */
-                if (y < -STICK_ON && orow < 3u) pad |= MD_DOWN;
-                /* Button 4 chooses (the game plays the entry on A, B or
-                 * C). */
-                if (vpy_j1_button(4)) pad |= MD_A;
-                if (vpy_j1_button(2)) pad |= MD_B;
-                if (vpy_j1_button(3)) pad |= MD_C;
-                /* Should the game's cursor be below VOICE: back up. */
-                if (orow >= 4u && pad == 0u) {
-                    if (g_live_pulse == 0u)
-                        g_live_pulse = 12;
-                    if (g_live_pulse > 8u)
-                        pad = MD_UP;
+                {
+                    int up = y > STICK_ON, down = y < -STICK_ON;
+                    int side = x > STICK_ON ? 1 : x < -STICK_ON ? -1 : 0;
+                    int ready = g_live_optn >= LIVE_OPT_READY;
+
+                    if (!down)
+                        g_live_thru = 0;
+                    if (!up)
+                        g_live_hold = 0;
+                    if (g_ctl_open) {
+                        /* The controls page is up: the pad is its own. */
+                        controls_step(x, y);
+                        up = down = 1;   /* held on coming back */
+                        side = 1;
+                        g_live_b4 = 1;
+                    } else if (g_live_ctlrow) {
+                        /* The cart's CONTROLS row, under VOICE: button 4
+                         * opens the page; nothing reaches the game. */
+                        if (up && !g_live_vert) {
+                            g_live_ctlrow = 0;
+                            g_live_hold = 1;   /* not on up past VOICE */
+                        } else if (phys_button(4) && !g_live_b4 && ready) {
+                            controls_open();
+                        }
+                    } else if (g_live_hudrow) {
+                        /* The cart's own HUD row, shown between the game's
+                         * LEVEL and B.G.M.: the game's cursor waits on
+                         * LEVEL and nothing here reaches the game.  The
+                         * stick sideways changes the HUD, as it does the
+                         * other rows; button 4, which plays their entry,
+                         * has nothing to play here. */
+                        if (side && !g_live_side && ready)
+                            g_hud = (uint8_t)((g_hud + 3u + (uint32_t)side) % 3u);
+                        if (up && !g_live_vert) {
+                            g_live_hudrow = 0;
+                        } else if (down && !g_live_vert) {
+                            g_live_hudrow = 0;
+                            g_live_thru = 1;   /* on to B.G.M. */
+                        } else if (orow != 0u && pad == 0u) {
+                            if (g_live_pulse == 0u)
+                                g_live_pulse = 12;
+                            if (g_live_pulse > 8u)
+                                pad = MD_UP;
+                        }
+                    } else {
+                        if (x > STICK_ON) pad |= MD_RIGHT;
+                        if (x < -STICK_ON) pad |= MD_LEFT;
+                        /* Button 4 chooses (the game plays the entry on A,
+                         * B or C). */
+                        if (phys_button(4)) pad |= MD_A;
+                        if (phys_button(2)) pad |= MD_B;
+                        if (phys_button(3)) pad |= MD_C;
+                        if (orow == 0u) {
+                            /* LEVEL: down is the HUD row, then B.G.M. */
+                            if (g_live_thru)
+                                pad |= MD_DOWN;
+                            else if (down && !g_live_vert && ready)
+                                g_live_hudrow = 1;
+                        } else if (orow == 1u) {
+                            /* B.G.M.: up is the HUD row (the game's cursor
+                             * is then sent up to LEVEL). */
+                            if (up && !g_live_vert && ready)
+                                g_live_hudrow = 1;
+                            if (down) pad |= MD_DOWN;
+                        } else {
+                            if (up && !g_live_hold) pad |= MD_UP;
+                            /* VOICE is the game's last row here (its
+                             * CONTROL has nothing for this pad and its EXIT
+                             * is button 1); under it the cart's CONTROLS. */
+                            if (down && orow < 3u) pad |= MD_DOWN;
+                            if (down && !g_live_vert && orow == 3u && ready)
+                                g_live_ctlrow = 1;
+                        }
+                        /* Should the game's cursor be below VOICE: back
+                         * up. */
+                        if (orow >= 4u && pad == 0u) {
+                            if (g_live_pulse == 0u)
+                                g_live_pulse = 12;
+                            if (g_live_pulse > 8u)
+                                pad = MD_UP;
+                        }
+                    }
+                    g_live_side = (uint8_t)(side != 0);
+                    g_live_vert = (uint8_t)(up || down);
+                    g_live_b4 = (uint8_t)(g_ctl_open || phys_button(4));
                 }
                 if (g_live_optn < LIVE_OPT_READY)
                     pad = 0;
@@ -3983,6 +4349,12 @@ static void VR_COLD_FN live_step(int start)
             if (g_live_opt == 1u && in_opt) {
                 g_live_opt = 2;
                 g_live_optn = 0;
+                g_live_hudrow = 0;
+                g_live_ctlrow = 0;
+                g_ctl_open = 0;
+                g_live_vert = 1;
+                g_live_side = 1;
+                g_live_b4 = 1;
                 g_live_pulse = 0;
             } else if (g_live_opt == 4u && in_course) {
                 g_live_opt = 5;
@@ -4021,7 +4393,12 @@ static void VR_COLD_FN live_step(int start)
         g_live_us += 16667u;
         n++;
     }
-    g_optv[0] = md_ram8(&g_md, RAM_OPT_ROW);
+    {   /* the row as drawn: LEVEL, HUD, then the game's B.G.M., S.E., VOICE */
+        uint32_t orow = md_ram8(&g_md, RAM_OPT_ROW);
+
+        g_optv[0] = (uint8_t)(g_live_ctlrow ? 5u : g_live_hudrow ? 1u
+                              : orow == 0u ? 0u : orow + 1u);
+    }
     g_optv[1] = md_ram8(&g_md, g_live_opt == 2u &&
                                    g_live_optn >= LIVE_OPT_READY
                                    ? RAM_OPT_LEVEL : RAM_LEVEL);
@@ -4033,10 +4410,10 @@ static void VR_COLD_FN menu_frame(void)
     int x = vpy_j1_x(), y = vpy_j1_y();
     uint8_t now = (uint8_t)((x > STICK_ON ? 1 : x < -STICK_ON ? 2 : 0) |
                             (y > STICK_ON || y < -STICK_ON ? 4 : 0) |
-                            (vpy_j1_button(4) ? 8 : 0) |
-                            (vpy_j1_button(1) ? 16 : 0) |
+                            (phys_button(4) ? 8 : 0) |
+                            (phys_button(1) ? 16 : 0) |
                             (y > STICK_ON ? 32 : y < -STICK_ON ? 64 : 0) |
-                            (vpy_j1_button(3) ? 128 : 0));
+                            (phys_button(3) ? 128 : 0));
     uint8_t pressed = (uint8_t)(now & ~g_menu_prev);
     uint32_t t = uvm2_now_us();
     int demo = 0;
@@ -5201,7 +5578,7 @@ static void VR_COLD_FN stats_log_body(void)
     {
         uint32_t cs = g_cutw_sum, cn = g_cutw_n, cmin = g_cutw_min,
                  cmax = g_cutw_max;
-        char kline[96];
+        char kline[128];
         int kl = 0;
 
         g_cutw_sum = 0;
@@ -5222,6 +5599,13 @@ static void VR_COLD_FN stats_log_body(void)
         kl += put_u32(kline + kl, g_room_giveups);
         kl = app_str(kline, kl, " drop=");
         kl += put_u32(kline + kl, g_scene_drops);
+        /* The HUD option and the bus cycles its lap times took (the
+         * largest picture of the window). */
+        kl = app_str(kline, kl, " hud=");
+        kl += put_u32(kline + kl, g_hud);
+        kl = app_str(kline, kl, " lapcyc=");
+        kl += put_u32(kline + kl, g_hud_cyc);
+        g_hud_cyc = 0;
         kline[kl] = 0;
         vcore_log(kline);
     }
@@ -5570,7 +5954,7 @@ static void setup(void)
     g_error = NULL;
     g_boot_frame = 0;
     g_race = 0;
-    g_manual = vpy_j1_button(1) ? 1 : 0;
+    g_manual = phys_button(1) ? 1 : 0;
     g_demo = 0;
     g_course = 0;
     g_menu_prev = 0xFF;   /* a button still held from the launch is not a press */
@@ -5663,6 +6047,7 @@ static void setup(void)
     map_reset();        /* PSRAM is up: load_rom() has used it */
     g_rom_ok = 1;
     scores_load();
+    hud_load();
     if (!g_scores_have) {
         /* No table on the card yet: the records screen shows the game's
          * own, as the game would. */
@@ -5921,8 +6306,8 @@ static void loop(void)
             race_pass = 1;
 #endif
             if (g_demo) {
-                int held = vpy_j1_button(1) || vpy_j1_button(2) ||
-                           vpy_j1_button(3) || vpy_j1_button(4);
+                int held = phys_button(1) || phys_button(2) ||
+                           phys_button(3) || phys_button(4);
 
                 md_set_pad(&g_md, 0);
                 if (g_demo == 1u && !held)
