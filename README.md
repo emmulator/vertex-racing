@@ -146,6 +146,12 @@ make host                    # the engine's PC programs (engine/build/host/)
 In the menus button 4 chooses and button 1 goes back. Hold buttons 2 + 3 while the game starts for the UVMC2's
 screen calibration.
 
+For a printed overlay, the last four rows of that screen (STAGE W, H, X, Y) stretch and move this game's picture
+alone until it sits under the sheet: width and height in thousandths, the offset in screen units. While one of them is
+chosen the screen shows where the game draws: the edge of its field, the HUD's readouts as boxes, the engine-speed
+bar with its marks, and the line where the race's picture begins. They are kept on
+the card with the controls (`.conf/VRACER.CFG`) and leave other games as they are.
+
 To change the controls, choose CONTROLS, the last row of the game's OPTIONS screen, with button 4. It lists the
 race's six (shift down, shift up, view, pause, gas, brake), each with the button or stick end it is on. Pick a line
 with the stick; a button pressed there is given to that control, and the stick sideways steps it through the six

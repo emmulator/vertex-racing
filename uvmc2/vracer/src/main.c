@@ -1355,10 +1355,36 @@ void __real_uvm2_options_boot(void);
  * .conf/VRACER.CFG) and applies it (uvm2_pad_actions); the page that changes
  * it is this program's (controls_page), because the SDK's own does not fit
  * this program's command lists.  The SDK calls this before the game's main. */
+/* What the calibration screen draws while a STAGE row is selected: where
+ * this game's picture and HUD are, so the picture can be fitted under a
+ * printed overlay.  The edge of the +-127 field, the line between the HUD
+ * and the race's picture, the map's box, the boxes of the readouts (the top
+ * row: SPD, the speed, TIME, the time, the lap's clock; under it the place,
+ * the gear, the finished lap) and the engine-speed bar with its marks at
+ * 14,000, 15,000 and 17,000 (draw_hud's places; README, the HUD).  Polylines
+ * { n, x, y, ... } in screen units times 127, a 0 at the end. */
+#define SR(v) ((int16_t)((v) * 127))
+#define SR_BOX(x0, x1, y0, y1) 5, SR(x0), SR(y0), SR(x1), SR(y0), SR(x1), SR(y1), SR(x0), SR(y1), SR(x0), SR(y0)
+static const int16_t g_stage_ref[] = {
+    SR_BOX(-127, 127, -127, 127),
+    2, SR(-127), SR(63), SR(127), SR(63),
+    SR_BOX(-122, -86, 64, 126),
+    SR_BOX(-79, -60, 112, 120), SR_BOX(-54, -35, 112, 120),
+    SR_BOX(-23, 2, 112, 120),   SR_BOX(8, 21, 112, 120),
+    SR_BOX(35, 85, 112, 120),
+    SR_BOX(-79, -60, 96, 104),  SR_BOX(-23, -10, 96, 104),
+    SR_BOX(35, 85, 96, 104),
+    2, SR(-78), SR(86), SR(112), SR(86),
+    2, SR(60), SR(84), SR(60), SR(88),
+    2, SR(77), SR(82), SR(77), SR(90),
+    2, SR(112), SR(82), SR(112), SR(90),
+    0 };
+
 void uvm2_game_settings(void)
 {
+    uvm2_config_stage_ref(g_stage_ref);
     uvm2_config_title("VERTEX RACING");
-    uvm2_config_game("VRACER", UVM2_SETTING_BUTTONS);
+    uvm2_config_game("VRACER", UVM2_SETTING_BUTTONS | UVM2_SETTING_STAGE);
     uvm2_config_buttons("SHIFT DOWN", "SHIFT UP", "VIEW", "PAUSE");
     uvm2_config_stick("STEER", "GAS", "BRAKE");
     uvm2_config_load();

@@ -93,6 +93,12 @@ little of the picture's detail in busy moments.  The choice is kept on the
 card.
 Hold buttons 2 + 3 while the game starts for the UVMC2's screen calibration.
 
+For a printed overlay: the last four rows of that screen (STAGE W, H, X, Y)
+stretch and move this game's picture alone until it sits under the sheet.
+While one of them is chosen the screen shows where the game draws: the edge
+of its field, the HUD's readouts as boxes and the engine-speed bar.
+They are kept on the card and leave other games as they are.
+
 
 Speed
 -----
