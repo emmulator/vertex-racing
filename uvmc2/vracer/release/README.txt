@@ -15,12 +15,14 @@ Sound comes from the UVMC2's audio jack only, not from the Vectrex speaker.
 Install
 -------
 
-As a package, if your UVMC2 menu installs Universal Vectrex Packages
-(.uvp, the UVMC2 SDK's one-file format):
+As a package (.uvp, the UVMC2 SDK's one-file format), if the SDK's
+installer (installer.um2) is on your card; the cartridge does not install
+packages by itself:
 
 1. Copy vertex-racing-<version>.uvp to the root of the UVMC2's SD card.
-   The menu installs it the next time it starts, in the "Sega" group.
-2. Copy your ROM to the card as
+2. Start the installer from the cartridge's menu, like a game.  It
+   installs the package, in the "Sega" group.
+3. Copy your ROM to the card as
 
        vertex-racing/VR.MD
 

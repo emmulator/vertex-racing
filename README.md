@@ -33,8 +33,9 @@ as it is meant to play, build it yourself.
 ### The release package
 
 Copy `vertex-racing-<version>.uvp` (a Universal Vectrex Package, the UVMC2 SDK's one-file format) to the root of the
-UVMC2's SD card, where a menu that installs packages picks it up; then copy your ROM to the card as `vertex-racing/VR.MD`. The
-zip also has the same files loose in `card/`, to copy by hand. The package's `README.txt` has the details.
+UVMC2's SD card and start the UVMC2 SDK's installer (`installer.um2`) from the cartridge's menu: the cartridge does not
+install packages by itself. Then copy your ROM to the card as `vertex-racing/VR.MD`. The zip also has the same files loose
+in `card/`, to copy by hand, which needs no installer. The package's `README.txt` has the details.
 
 ## Building your own
 
@@ -95,8 +96,9 @@ the Rust drawing layer.
 
 ### 5. Onto the card
 
-Copy the `.uvp` to the root of the UVMC2's SD card; a menu that installs packages picks it up and puts the files
-in place. A `.uvp` is a plain zip, so it can also be unpacked by hand: `uvmc2/vertex-racing.um2` to the root of the
+Copy the `.uvp` to the root of the UVMC2's SD card and start the UVMC2 SDK's installer (`installer.um2`, built from
+`third_party/uvmc2-sdk/tools/installer`) from the cartridge's menu; it puts the files in place. The cartridge's own
+menu does not install packages. A `.uvp` is a plain zip, so it can also be unpacked by hand: `uvmc2/vertex-racing.um2` to the root of the
 card and what is in `gamedata/` to the root as well (`vertex-racing/...`). `vertex-racing.um2` and
 `vertex-racing/CODE300.DAT` belong together: always install both.
 
