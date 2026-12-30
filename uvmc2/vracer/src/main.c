@@ -1360,6 +1360,20 @@ static int ensure_code(void)
 #endif
 }
 
+/* The same, reading the file again when its check fails: a card read during
+ * start-up can come back corrupt (see load_state_file), and the code file is
+ * hashed.  Up to VR_READ_TRIES reads in all. */
+static int ensure_code_retry(void)
+{
+#ifndef M68K_PROFILE
+    int t;
+
+    for (t = 1; !ensure_code() && t < VR_READ_TRIES; t++)
+        g_code_ok = load_code() == 0;
+#endif
+    return ensure_code();
+}
+
 /* The SDK's boot path calls these before uvm2_game_main(), and both live in
  * the cold section, so the wrappers load the CODE file first.  The Makefile
  * passes --wrap for the two names.  The profile build has no cold code and
@@ -1405,14 +1419,50 @@ static const int16_t g_stage_ref[] = {
     2, SR(-21), SR(-46), SR(21), SR(-46),
     0 };
 
+/* The game's settings file read at start-up: how many reads it took before
+ * the card answered (0 none did, or there is no file), and what the first
+ * failed one said (FatFs's result and the SDK's step), for the log.
+ *
+ * On the console (2026-12-28, SDK 1.5.1) a plain start left the controls and
+ * the stage at their defaults while the console-wide settings were applied,
+ * and opening the calibration screen brought both back: the game's file was
+ * not read here, right after the code file's long read, and was read later.
+ * So the file is read first until the card answers, then loaded. */
+static uint8_t g_cfg_tries;
+static uint8_t g_cfg_fres, g_cfg_step;
+static uint16_t g_cfg_bytes;    /* what that read returned */
+static uint16_t g_cfg_after;    /* stage width right after the load: was it applied then? */
+extern volatile int32_t uvm2_boot_combo;
+
 void uvm2_game_settings(void)
 {
+    unsigned char probe[1024];   /* a file larger than the buffer reads as 0 */
+    uint32_t t;
+
     uvm2_config_stage_ref(g_stage_ref);
     uvm2_config_title("VERTEX RACING");
     uvm2_config_game("VRACER", UVM2_SETTING_BUTTONS | UVM2_SETTING_STAGE);
     uvm2_config_buttons("SHIFT DOWN", "SHIFT UP", "VIEW", "PAUSE");
     uvm2_config_stick("STEER", "GAS", "BRAKE");
+    for (t = 1; t <= 8u; t++) {
+        uint64_t until;
+
+        uint32_t got = uvm2_sd_read(".conf/VRACER.CFG", probe, sizeof probe);
+
+        if (got != 0u) {
+            g_cfg_tries = (uint8_t)t;
+            g_cfg_bytes = (uint16_t)got;
+            break;
+        }
+        if (t == 1u) {
+            g_cfg_fres = (uint8_t)uvm2_sd_diag.fresult;
+            g_cfg_step = (uint8_t)uvm2_sd_diag.step;
+        }
+        for (until = uvm2_now_us() + 20000u; uvm2_now_us() < until; )
+            ;
+    }
     uvm2_config_load();
+    g_cfg_after = (uint16_t)uvm2_stage[0][0];
 }
 
 /* The controls page, opened from the options' CONTROLS row (live_step).
@@ -1565,8 +1615,17 @@ void __wrap_uvm2_config_boot_combo(void)
 #else
     /* the vector table is in RAM (VTOR); entry 3 is the hard fault */
     (*(uint32_t **)0xE000ED08u)[3] = (uint32_t)fault_entry | 1u;
-    if (ensure_code())
+    /* With one read only, a start whose first read of the code file failed
+     * its check skipped this call, and with it the game's settings (controls
+     * and stage at their defaults) and the 2+3 check; the game then read the
+     * file again and ran (console 2026-12-29: combo never checked, the
+     * settings hook never run).  So the file is read again here.  Should
+     * every read fail, the settings are still loaded: that hook is not in
+     * the cold section. */
+    if (ensure_code_retry())
         __real_uvm2_config_boot_combo();
+    else
+        uvm2_game_settings();
 #endif
 }
 
@@ -1579,7 +1638,7 @@ void __wrap_uvm2_options_boot(void)
      * frame drawn, and brought up before the game's own start-up it was
      * left with a zeroed handler; the first USB interrupt then faulted
      * (FAULT.BIN of 12-14: the monitor's counted_irq calling address 0). */
-    (void)ensure_code();
+    (void)ensure_code_retry();
 #endif
 }
 
@@ -3893,6 +3952,14 @@ static uint16_t g_win_btn[4]; /* frames each button read pressed, this window */
 
 static uint32_t g_quit_hold;   /* when buttons 1 and 2 both went down; 0: up */
 static uint32_t g_over_wait;   /* frames the clock has been at 0 */
+/* The game's own game-over sound is a sample of 5.6 seconds that the 68000
+ * feeds to the sound driver from the frame the game over comes up (338
+ * frames of it, host 2026-12-29); 424 frames after, the game is back at its
+ * title and starts that music.  So the game runs on behind the cart's
+ * game-over screen for this many frames, heard and not drawn. */
+#define OVER_TAIL_FRAMES 350u
+static uint16_t g_over_tail;   /* frames of it left */
+static uint32_t g_over_tail_us;
 
 static uint8_t race_pad(void)
 {
@@ -4456,6 +4523,33 @@ static void VR_COLD_FN live_step(int start)
     live_names();
 }
 
+static void over_tail_step(void)
+{
+    uint32_t t = uvm2_now_us();
+    unsigned n = 0;
+
+    if (g_over_tail == 0u)
+        return;
+    if (g_over_tail_us == 0u) {
+        /* nothing of its picture is wanted any more */
+        md_set_svp_autoskip(&g_md, 0);
+        md_set_svp_skip(&g_md, SVP_SKIP_RASTER | SVP_SKIP_BLIT);
+        g_over_tail_us = (t - 16667u) | 1u;
+    }
+    if (t - g_over_tail_us > 200000u)
+        g_over_tail_us = t - 16667u;   /* a long gap: do not run to catch up */
+    while (g_over_tail && (int32_t)(t - g_over_tail_us) >= 16667 && n < 3u) {
+        live_frame(0, 0);
+        g_over_tail_us += 16667u;
+        g_over_tail--;
+        n++;
+    }
+#if VR_SOUND
+    if (g_over_tail == 0u)
+        g_snd_mute = 1;
+#endif
+}
+
 static void VR_COLD_FN menu_frame(void)
 {
     int x = vpy_j1_x(), y = vpy_j1_y();
@@ -4477,7 +4571,7 @@ static void VR_COLD_FN menu_frame(void)
 #if VR_SOUND
     /* No game is running behind the other screens: the chip would hold its
      * last notes for as long as they are up. */
-    if (!live_want)
+    if (!live_want && !(g_over == 1u && g_over_tail))
         g_snd_mute = 1;
 #endif
     if (!live_want)
@@ -4601,8 +4695,12 @@ static void VR_COLD_FN menu_frame(void)
         return;
     }
     if (g_over == 1u) {   /* game over: any button goes on to the choices */
-        if (pressed & (8u | 16u))
+        if (pressed & (8u | 16u)) {
             g_over = 2;
+            g_over_tail = 0;
+        } else {
+            over_tail_step();   /* the game's game-over sound plays out */
+        }
         return;
     }
     /* The race's choices: left and right the course, up or down the
@@ -5767,6 +5865,31 @@ static void VR_COLD_FN stats_log_body(void)
     mn += put_u32(mem + mn, g_over ? 1u : 0u);
     mem[mn] = 0;
     vcore_log(mem);
+    /* The settings, for the start-up that does not apply them (2026-12-28):
+     * the reads the game's file took, the first failure's codes, the button
+     * map and the stage in force now, and the card's counters. */
+    mn = app_str(mem, 0, "VRCORE cfg tries=");
+    mn += put_u32(mem + mn, g_cfg_tries);
+    mn = app_str(mem, mn, " fres=");
+    mn += put_u32(mem + mn, g_cfg_fres);
+    mn = app_str(mem, mn, " step=");
+    mn += put_u32(mem + mn, g_cfg_step);
+    mn = app_str(mem, mn, " bytes=");
+    mn += put_u32(mem + mn, g_cfg_bytes);
+    mn = app_str(mem, mn, " after=");
+    mn += put_u32(mem + mn, g_cfg_after);
+    mn = app_str(mem, mn, " btn=");
+    mn += put_u32(mem + mn, (uint32_t)uvm2_setting_buttons);
+    mn = app_str(mem, mn, " stage=");
+    mn += put_u32(mem + mn, (uint32_t)uvm2_stage[0][0]);
+    mn = app_str(mem, mn, ",");
+    mn += put_u32(mem + mn, (uint32_t)uvm2_stage[0][1]);
+    mn = app_str(mem, mn, " multi=");
+    mn += put_u32(mem + mn, uvm2_sd_diag.multi);
+    mn = app_str(mem, mn, " combo=");
+    mn += put_u32(mem + mn, (uint32_t)(uvm2_boot_combo + 1));
+    mem[mn] = 0;
+    vcore_log(mem);
 #ifdef XIP_PROFILE
     /* Task 73: where one race pass's time goes, microseconds per pass,
      * averaged over the window's committed race passes.  Every part comes
@@ -6060,13 +6183,7 @@ static void setup(void)
     /* A card read during start-up can come back corrupt (see
      * load_state_file); the code file and the ROM are hashed, so a failed
      * check is read again, up to VR_READ_TRIES times in all. */
-    {
-        int t;
-
-        for (t = 1; !ensure_code() && t < VR_READ_TRIES; t++)
-            g_code_ok = load_code() == 0;
-    }
-    if (!ensure_code()) {
+    if (!ensure_code_retry()) {
         g_error = VR_CODE_MISSING;
         stats_log();
         stats_reset(uvm2_now_us());
@@ -6537,6 +6654,8 @@ static void loop(void)
                         g_result[4u + i] = md_ram8(&g_md, RAM_BEST_LAP + i);
                     }
                     g_over = 1;
+                    g_over_tail = OVER_TAIL_FRAMES;
+                    g_over_tail_us = 0;
                     g_menu_prev = 0xFF;
                     break;
                 } else if (!g_mode && g_race_frames > 600u &&
@@ -6679,12 +6798,17 @@ static void loop(void)
 #ifndef VR_TIDY
 #define VR_TIDY 0
 #endif
+/* The road's tyre marks left out (vec_set_no_marks); 0 draws them. */
+#ifndef VR_NO_MARKS
+#define VR_NO_MARKS 1
+#endif
 
 int main(void)
 {
     vec_set_thin_px(VR_THIN_Q2);
     vec_set_road_bright(VR_ROAD_BRIGHT);
     vec_set_tidy(VR_TIDY);
+    vec_set_no_marks(VR_NO_MARKS);
     vpy_init();
     setup();
     for (;;)

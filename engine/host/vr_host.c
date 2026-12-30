@@ -721,6 +721,16 @@ static uint8_t race_pad(int k)
         pad |= MD_LEFT;
     else if ((k / 150) % 4 == 3)
         pad |= MD_RIGHT;
+    /* VR_VIEW_TAPS=N: N presses of C (the next view) early in the race, for
+     * recording the other camera views. */
+    {
+        static int taps = -1;
+
+        if (taps < 0)
+            taps = getenv("VR_VIEW_TAPS") ? atoi(getenv("VR_VIEW_TAPS")) : 0;
+        if (k >= 20 && (k - 20) / 30 < taps && (k - 20) % 30 < 8)
+            pad |= MD_C;
+    }
     return pad;
 }
 
@@ -1286,6 +1296,9 @@ int main(int argc, char **argv)
     FILE *boot_file = NULL;
     FILE *poly_file = NULL;
     FILE *poly2_file = NULL;
+    /* VR_ATTRACT_FRAMES=N (a test aid): no START is pressed, and the N
+     * frames after the boot are the game's own demo, for --polys2. */
+    int attract = getenv("VR_ATTRACT_FRAMES") ? atoi(getenv("VR_ATTRACT_FRAMES")) : 0;
     struct timespec t0, t1;
     double host_seconds;
 
@@ -1746,7 +1759,7 @@ int main(int argc, char **argv)
             }
             boot_frames += CART_START_COUNT * CART_START_PERIOD;
         }
-        for (i = 0; level < 0 && free_laps < 0 && i < 10; i++) {
+        for (i = 0; !attract && level < 0 && free_laps < 0 && i < 10; i++) {
             uint8_t start_pad = MD_START;
 
             if (manual && (uint32_t)i == MANUAL_START_INDEX)
@@ -1789,8 +1802,8 @@ int main(int argc, char **argv)
 #endif
             save_path = NULL;
         }
-        if (run(&g_md, 400, 0, boot_file) != 0 ||
-            run(&g_md, 120, MD_B, boot_file) != 0)
+        if (!attract && (run(&g_md, 400, 0, boot_file) != 0 ||
+                         run(&g_md, 120, MD_B, boot_file) != 0))
             goto fail;
         boot_frames += 520;
     }
@@ -1855,7 +1868,7 @@ int main(int argc, char **argv)
         md_set_instr_callback(&g_md, hist_instr, NULL);
     }
 #endif
-    for (i = 0; i < 600; i++) {
+    for (i = 0; i < (attract ? attract : getenv("VR_RACE_FRAMES") ? atoi(getenv("VR_RACE_FRAMES")) : 600); i++) {
         uint32_t s_before = md_scenes(&g_md);
         uint32_t d_before = md_scene_count(&g_md);
 
@@ -1863,7 +1876,17 @@ int main(int argc, char **argv)
         if (g_svp_write_file)
             fprintf(g_svp_write_file, "F %d\n", i);
 #endif
-        md_set_pad(&g_md, no_input ? 0 : race_pad(i));
+        /* VR_TIMEUP_AT=N: the race clock is set to 1 at race frame N, to
+         * see what the game does when the time runs out. */
+        if (getenv("VR_TIMEUP_AT")) {
+            if (i == atoi(getenv("VR_TIMEUP_AT")))
+                g_md.ram[0xD055] = 1u;
+            if (i >= atoi(getenv("VR_TIMEUP_AT")))
+                fprintf(stderr, "TU f=%d time=%u phase=%u total=%02x%02x%02x\n", i,
+                        g_md.ram[0xD055], g_md.ram[0xFFB9], g_md.ram[0xD265],
+                        g_md.ram[0xD266], g_md.ram[0xD267]);
+        }
+        md_set_pad(&g_md, (no_input || attract) ? 0 : race_pad(i));
 #ifdef MD_SND_HOOK
         sound_frame_begin();
 #endif

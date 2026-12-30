@@ -29,6 +29,9 @@
  * Cortex-M33); the unclipped packet area stays exact in int64_t.
  */
 #include "vec.h"
+#ifdef VEC_MARKS_DEBUG
+#include <stdio.h>
+#endif
 #include "vec_rgb.h"
 
 #include <math.h>
@@ -74,6 +77,37 @@ void vec_set_road_bright(uint8_t on)
 }
 
 /* Both nibbles are green palette indices 0xa..0xc. */
+/* Tyre marks on the road (vec_set_no_marks): the game lays dark polygons of
+ * the tyres' own colour byte, 0x66, on the road's surface.  In the game's
+ * picture they read as marks on the asphalt; as outlines they are stray
+ * lines across the road.  With the knob on such a polygon is painted as
+ * road and gets no edges.  It is one when what it is painted over is road
+ * wherever something is painted under it and it is no part of a car
+ * (road_mark). */
+static uint8_t s_no_marks = 0;
+
+void vec_set_no_marks(uint8_t on)
+{
+    s_no_marks = on ? 1u : 0u;
+}
+
+#define MARK_BYTE 0x66u
+#define MARK_AS   0x76u   /* a road byte no polygon of the game uses */
+#define MARK_LOW_Y 140.0f /* of 224: the lower part of the screen */
+#define MARK_NEAR  16u     /* how far in the packet a car's polygons are looked for */
+#define MARK_FAR   64u     /* the same for a shared corner */
+#define MARK_SMALL 150.0f  /* px^2: under this a polygon can be a car's small part */
+#define MARK_SHORT2 576.0f /* and with no edge of 24 pixels or more */
+#define MARK_CORNER_X 2     /* a shared corner counts up to this many times */
+#define MARK_CORNER_SLACK 1 /* the other polygon's size, plus this (packet units) */
+
+/* The colours a tyre's other faces have.  (The cars' other colours are the
+ * track's too, and a mark shares corners with the road's own polygons.) */
+static int car_colour(uint8_t c)
+{
+    return c == 0x11u || c == 0x16u;
+}
+
 /* The tidy rules (vec_set_tidy): bit 0 drops a chain shorter than
  * VEC_TIDY_MIN_PX in all, bit 1 merges runs of chain points that lie within a
  * pixel of one straight stroke, bit 2 welds a chain end to another chain end
@@ -1635,6 +1669,237 @@ static void order_one(vec_work_t *w)
     c->order_placed++;
 }
 
+static int road_under(const vec_work_t *w, float x, float y)
+{
+    int px = ffloor(x), py = ffloor(y);
+    uint8_t c;
+
+    if (px < 0 || px >= VEC_SCREEN_WIDTH || py < 0 || py >= VEC_SCREEN_HEIGHT)
+        return -1;                       /* off the screen: no evidence */
+    /* Nothing painted there yet is no evidence either: a long mark runs on
+     * over the next stretch of road, which comes later in the packet (the
+     * marks nearest the car, console 2026-12-28). */
+    if (!(w->painted[py][px >> 3] & (uint8_t)(1u << (px & 7u))))
+        return -1;
+    c = w->colour[py][px];
+    /* a white line, another dark polygon or a car's shadow (0x01: the
+     * track's nearest stretch can come after the player's car's) under it
+     * says nothing */
+    if (c == 0x22u || c == MARK_BYTE || c == 0x01u)
+        return -2;
+    /* the road's class and the far road's lighter mix; not 0x88, which
+     * the cars' wings are too */
+    return vec_colour_canon[c] == 0x77u || c == 0x78u || c == 0x87u;
+}
+
+static void poly_box(const vec_poly_t *p, int16_t *x0, int16_t *x1,
+                     int16_t *y0, int16_t *y1)
+{
+    unsigned a;
+
+    *x0 = *x1 = p->x[0];
+    *y0 = *y1 = p->y[0];
+    for (a = 1; a < p->n; a++) {
+        if (p->x[a] < *x0) *x0 = p->x[a];
+        if (p->x[a] > *x1) *x1 = p->x[a];
+        if (p->y[a] < *y0) *y0 = p->y[a];
+        if (p->y[a] > *y1) *y1 = p->y[a];
+    }
+}
+
+/* Do p and o share a corner, with p not much the larger?  A tyre's faces
+ * are of a like size; the trail a car leaves starts at a corner of its tyre and is many
+ * times as long (the demo's scenes, 2026-12-29). */
+static int like_corner(const vec_poly_t *p, const vec_poly_t *o)
+{
+    int16_t px0, px1, py0, py1, ox0, ox1, oy0, oy1;
+    int pe, oe;
+    unsigned a, b;
+
+    /* the corners first: few pairs share one, and the boxes cost more */
+    for (b = 0; b < o->n; b++)
+        for (a = 0; a < p->n; a++)
+            if (p->x[a] == o->x[b] && p->y[a] == o->y[b])
+                goto shared;
+    return 0;
+shared:
+    poly_box(p, &px0, &px1, &py0, &py1);
+    poly_box(o, &ox0, &ox1, &oy0, &oy1);
+    pe = px1 - px0 > py1 - py0 ? px1 - px0 : py1 - py0;
+    oe = ox1 - ox0 > oy1 - oy0 ? ox1 - ox0 : oy1 - oy0;
+    return pe <= MARK_CORNER_X * oe + MARK_CORNER_SLACK;
+}
+
+/* A colour of something that stands on the ground or floats: not the road's
+ * (a mark lies on it), a white line's, another dark polygon's or a shadow's.
+ * A dark polygon that shares a corner with a polygon of such a colour and of
+ * a like size is a face of the same thing: a car, or the title's letters,
+ * whose dark faces lie on road-coloured ones (the demo recordings compared,
+ * 2026-12-29). */
+static int solid_colour(uint8_t c)
+{
+    return !(vec_colour_canon[c] == 0x77u || c == 0x78u || c == 0x87u ||
+             c == 0x22u || c == MARK_BYTE || c == 0x01u);
+}
+
+/* Does polygon i share such a corner with a polygon of such a colour near it
+ * in the packet? */
+static int car_corner(const vec_conv_t *c, uint32_t i)
+{
+    uint32_t lo = i > MARK_FAR ? i - MARK_FAR : 0u;
+    uint32_t hi = i + MARK_FAR < c->n ? i + MARK_FAR : c->n - 1u;
+    uint32_t k;
+
+    for (k = lo; k <= hi; k++)
+        if (k != i && solid_colour(c->polys[k].colour) &&
+            like_corner(&c->polys[i], &c->polys[k]))
+            return 1;
+    return 0;
+}
+
+/* Is polygon i (colour MARK_BYTE, clipped to cx/cy, `area` px^2) a mark on
+ * the road?  Not if it is part of a car (below).  Then it must lie on road
+ * wherever something is painted under it (white lines, other dark polygons
+ * and a car's shadow apart: they say nothing); with nothing at all painted
+ * under any sample (a long mark runs on over road that comes later in the
+ * packet) it is a mark if it reaches the lower part of the screen: a pole
+ * against the sky does not. */
+static int road_mark(const vec_work_t *w, uint32_t i, const float *cx,
+                     const float *cy, int n, float area)
+{
+    const vec_conv_t *c = &w->conv;
+    uint32_t k;
+    float mx = 0.0f, my = 0.0f, longest2 = 0.0f, low = 0.0f;
+    float x0 = cx[0], x1 = cx[0], y0 = cy[0], y1 = cy[0];
+    int q, seen = 0, covered = 0;
+
+    for (q = 0; q < n; q++) {
+        int r = q + 1 == n ? 0 : q + 1;
+        float dx = cx[r] - cx[q], dy = cy[r] - cy[q];
+        float d2 = dx * dx + dy * dy;
+
+        if (d2 > longest2)
+            longest2 = d2;
+        if (cy[q] > low)
+            low = cy[q];
+        if (cx[q] < x0) x0 = cx[q];
+        if (cx[q] > x1) x1 = cx[q];
+        if (cy[q] < y0) y0 = cy[q];
+        if (cy[q] > y1) y1 = cy[q];
+        mx += cx[q];
+        my += cy[q];
+    }
+    /* Part of a car?  One of a tyre's other colours and of a like size that
+     * shares a corner with it says so, and so does another dark polygon that
+     * shares a corner with it and has such a neighbour itself (the fronts of
+     * the front tyres in the cockpit view touch only the tyres' other dark
+     * faces, console 2026-12-29).  A small polygon (the tops of the tyres
+     * seen edge-on, the mirrors) is one if it merely overlaps such a
+     * polygon's box on the screen; a mark that runs under a car is too
+     * large for that. */
+    {
+        const vec_poly_t *p = &c->polys[i];
+        uint32_t lo = i > MARK_NEAR ? i - MARK_NEAR : 0u;
+        uint32_t hi = i + MARK_NEAR < c->n ? i + MARK_NEAR : c->n - 1u;
+        int16_t px0, px1, py0, py1;
+
+        if (car_corner(c, i)) {
+#ifdef VEC_MARKS_DEBUG
+            fprintf(stderr, "WHY %u corner 11\n", (unsigned)i);
+#endif
+            return 0;
+        }
+        lo = i > MARK_FAR ? i - MARK_FAR : 0u;
+        hi = i + MARK_FAR < c->n ? i + MARK_FAR : c->n - 1u;
+        for (k = lo; k <= hi; k++) {
+            uint32_t m;
+
+            if (k == i || c->polys[k].colour != MARK_BYTE ||
+                !like_corner(p, &c->polys[k]))
+                continue;
+            if (car_corner(c, k)) {
+#ifdef VEC_MARKS_DEBUG
+                fprintf(stderr, "WHY %u corner via%+d\n", (unsigned)i,
+                        (int)k - (int)i);
+#endif
+                return 0;
+            }
+            /* and through one more dark polygon: in the cockpit view a
+             * front tyre's front face touches only a face that itself
+             * touches only dark ones (the C-shaped tyres, 2026-12-29) */
+            for (m = lo; m <= hi; m++)
+                if (m != i && m != k && c->polys[m].colour == MARK_BYTE &&
+                    like_corner(&c->polys[k], &c->polys[m]) &&
+                    car_corner(c, m)) {
+#ifdef VEC_MARKS_DEBUG
+                    fprintf(stderr, "WHY %u corner via2%+d\n", (unsigned)i,
+                            (int)m - (int)i);
+#endif
+                    return 0;
+                }
+        }
+        poly_box(p, &px0, &px1, &py0, &py1);
+        lo = i > MARK_NEAR ? i - MARK_NEAR : 0u;
+        hi = i + MARK_NEAR < c->n ? i + MARK_NEAR : c->n - 1u;
+        for (k = lo; k <= hi; k++) {
+            const vec_poly_t *o = &c->polys[k];
+            int16_t ox0, ox1, oy0, oy1;
+
+            if (k == i || !car_colour(o->colour))
+                continue;
+            poly_box(o, &ox0, &ox1, &oy0, &oy1);
+            /* (of a like size here too: a short piece of a trail beside a
+             * far car is small, and several times its tyre's size; the
+             * new demo recording, console 2026-12-29) */
+            if (area < MARK_SMALL && longest2 < MARK_SHORT2 &&
+                (px1 - px0 > py1 - py0 ? px1 - px0 : py1 - py0) <=
+                    MARK_CORNER_X *
+                    (ox1 - ox0 > oy1 - oy0 ? ox1 - ox0 : oy1 - oy0) +
+                    MARK_CORNER_SLACK &&
+                /* (and its middle on the other's box, within a unit: a
+                 * tyre's top lies on the tyre, a piece of a trail beside a
+                 * far car only touches it.  With the slack at 1, was 3:
+                 * strays beside far cars, console 2026-12-29) */
+                px0 + px1 >= 2 * ox0 - 2 && px0 + px1 <= 2 * ox1 + 2 &&
+                py0 + py1 >= 2 * oy0 - 2 && py0 + py1 <= 2 * oy1 + 2 &&
+                px0 <= ox1 && px1 >= ox0 &&
+                py0 <= oy1 && py1 >= oy0) {
+#ifdef VEC_MARKS_DEBUG
+                fprintf(stderr, "WHY %u box %02x\n", (unsigned)i, o->colour);
+#endif
+                return 0;
+            }
+        }
+    }
+    mx /= (float)n;
+    my /= (float)n;
+    for (q = -1; q < n; q++) {
+        int r = q < 0 ? road_under(w, mx, my)
+                      : road_under(w, 0.5f * (mx + cx[q]), 0.5f * (my + cy[q]));
+
+        if (r == 0) {
+#ifdef VEC_MARKS_DEBUG
+            float sx = q < 0 ? mx : 0.5f * (mx + cx[q]);
+            float sy = q < 0 ? my : 0.5f * (my + cy[q]);
+            int px = ffloor(sx), py = ffloor(sy);
+            int painted = w->painted[py][px >> 3] & (1u << (px & 7u));
+            fprintf(stderr, "WHY %u under %s %02x at %d,%d\n", (unsigned)i,
+                    painted ? "colour" : "unpainted", w->colour[py][px], px, py);
+#endif
+            return 0;
+        }
+        if (r > 0)
+            seen = 1;
+        if (r == -2)
+            covered = 1;
+    }
+#ifdef VEC_MARKS_DEBUG
+    if (!(seen || (!covered && low > MARK_LOW_Y)))
+        fprintf(stderr, "WHY %u noevidence x\n", (unsigned)i);
+#endif
+    return seen || (!covered && low > MARK_LOW_Y);
+}
+
 static void setup_one(vec_work_t *w)
 {
     vec_conv_t *c = &w->conv;
@@ -1647,6 +1912,10 @@ static void setup_one(vec_work_t *w)
     uint32_t q;
     uint32_t cut = c->cutoff_px2;
 
+#ifdef VEC_MARKS_DEBUG
+    if (i == 0u)
+        fprintf(stderr, "SCENE %u\n", (unsigned)c->cutoff_px2);
+#endif
     if (vn < 3 || vn > 4)
         return;
     for (q = 0; q < (uint32_t)vn; q++) {
@@ -1665,6 +1934,34 @@ static void setup_one(vec_work_t *w)
         uint32_t scaled = (uint32_t)c->cutoff_px2 * s_scenery_mult;
 
         cut = scaled > 255u ? 255u : scaled;
+    }
+#ifdef VEC_MARKS_DEBUG
+    if (clipped_n >= 3 && area > 0.0f) {
+        int q3;
+        fprintf(stderr, "POLY %u %02x", (unsigned)i, poly->colour);
+        for (q3 = 0; q3 < clipped_n; q3++)
+            fprintf(stderr, " %.1f,%.1f", cx[q3], cy[q3]);
+        fprintf(stderr, "\n");
+    }
+#endif
+    if (s_no_marks && poly->colour == MARK_BYTE && c->dist_min != 0 &&
+        clipped_n >= 3 && area > 0.0f) {
+        int mark = road_mark(w, i, cx, cy, clipped_n, area);
+#ifdef VEC_MARKS_DEBUG
+        {
+            int q2;
+            fprintf(stderr, "MARK %u %d %02x %02x %.0f", (unsigned)i, mark,
+                    i ? c->polys[i - 1u].colour : 0,
+                    i + 1u < c->n ? c->polys[i + 1u].colour : 0, area);
+            for (q2 = 0; q2 < clipped_n; q2++)
+                fprintf(stderr, " %.1f,%.1f", cx[q2], cy[q2]);
+            fprintf(stderr, "\n");
+        }
+#endif
+        if (mark) {
+            paint_polygon(w, cx, cy, clipped_n, MARK_AS);
+            return;
+        }
     }
     /* Mark the polygons at or above the cutoff for edge work. */
     if (area >= (float)cut) {

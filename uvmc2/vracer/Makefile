@@ -167,6 +167,11 @@ UVM2_CFLAGS += -DVR_ZERO_ALL=$(VR_ZERO_ALL)
 # PC, 7 draws the recorded race's pictures in 19% fewer bus cycles at cut 16.
 VR_TIDY ?= 0
 UVM2_CFLAGS += -DVR_TIDY=$(VR_TIDY)
+# The road's tyre marks (vec_set_no_marks): 1, the default, leaves them out.
+# In the game's picture they read as marks on the asphalt; as outlines they
+# are stray lines across the road.  0 draws them, as up to 1.1.1.
+VR_NO_MARKS ?= 1
+UVM2_CFLAGS += -DVR_NO_MARKS=$(VR_NO_MARKS)
 # Test: 1 publishes an empty first list at start-up (the start-up flash).
 VR_FIRST_BLANK ?= 0
 UVM2_CFLAGS += -DVR_FIRST_BLANK=$(VR_FIRST_BLANK)

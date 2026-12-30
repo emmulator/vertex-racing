@@ -201,6 +201,13 @@ void vec_set_thin_px(uint8_t w_q2);
 void vec_set_road_bright(uint8_t on);
 
 /*
+ * Leave out the tyre marks on the road when on (the default is 0, off): a
+ * polygon of the tyres' colour byte 0x66 that lies on road surface and is
+ * not among a car's polygons is painted as road and gets no edges.
+ */
+void vec_set_no_marks(uint8_t on);
+
+/*
  * Tidy rules that spend fewer strokes on the same picture; a bit each, all
  * off by default (0 is exactly the converter without them).
  *   1  drop a chain whose whole length is under 4 pixels;

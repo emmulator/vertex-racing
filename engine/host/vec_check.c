@@ -287,6 +287,7 @@ int main(int argc, char **argv)
     uint32_t step_units = 0;
     int stepped = 0;
     int step_report = 0;
+    uint8_t no_marks = 0;
     double max_share[SCENE_COUNT];
     double share_median = 0.0, share_p90 = 0.0;
     FILE *out;
@@ -359,6 +360,8 @@ int main(int argc, char **argv)
             stepped = 1;
         } else if (strcmp(argv[i], "--step-report") == 0) {
             step_report = 1;
+        } else if (strcmp(argv[i], "--no-marks") == 0) {
+            no_marks = 1;
         } else {
             fprintf(stderr, "vec_check: bad argument %s\n", argv[i]);
             return 2;
@@ -372,6 +375,7 @@ int main(int argc, char **argv)
     vec_set_thin_px(thin_q2);
     vec_set_road_bright(road_bright);
     vec_set_tidy(tidy);
+    vec_set_no_marks(no_marks);
     memset(scenes, 0, sizeof(scenes));
     if (read_vrp(argv[1], scenes, &scene_count) != 0) {
         free_vrp(scenes, SCENE_COUNT);
