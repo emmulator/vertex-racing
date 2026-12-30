@@ -91,12 +91,15 @@ Every readout has the same place at all three settings.  The more the HUD
 draws, the less beam time is left for scenery: MEDIUM and FULL each cost a
 little of the picture's detail in busy moments.  The choice is kept on the
 card.
-Hold buttons 2 + 3 while the game starts for the UVMC2's screen calibration.
+Hold buttons 2 + 3 before the game is started, and keep them held until it
+appears, for the UVMC2's screen calibration (the game looks once, as it
+starts).
 
-For a printed overlay: the last four rows of that screen (STAGE W, H, X, Y)
+For a printed overlay: the last four pages of that screen (STAGE W, H, X, Y)
 stretch and move this game's picture alone until it sits under the sheet.
 While one of them is chosen the screen shows where the game draws: the edge
-of its field, the HUD's readouts as boxes and the engine-speed bar.
+of its field, the HUD's readouts as boxes, the engine-speed bar and the
+player's car in the view the race starts in.
 They are kept on the card and leave other games as they are.
 
 

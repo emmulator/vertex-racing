@@ -62,7 +62,7 @@ cd vertex-racing
 git submodule update --init
 ```
 
-The submodules are the UVMC2 SDK (v1.4.19), the Raspberry Pi pico-sdk (2.2.0, and it must be that version) and the
+The submodules are the UVMC2 SDK (v1.5.1 and the four commits after it, ac6eb94), the Raspberry Pi pico-sdk (2.2.0, and it must be that version) and the
 Musashi 68000 emulator. `--recursive` is not needed.
 
 ### 3. Tool paths (only if the tools are not on your PATH)
@@ -143,13 +143,14 @@ make host                    # the engine's PC programs (engine/build/host/)
 | Button 4 | pause |
 | Buttons 1 + 2 held | leave the race |
 
-In the menus button 4 chooses and button 1 goes back. Hold buttons 2 + 3 while the game starts for the UVMC2's
-screen calibration.
+In the menus button 4 chooses and button 1 goes back. Hold buttons 2 + 3 before the game is started, and keep them held until it
+appears, for the UVMC2's screen calibration (the game looks once, as it starts).
 
-For a printed overlay, the last four rows of that screen (STAGE W, H, X, Y) stretch and move this game's picture
+For a printed overlay, the last four pages of that screen (STAGE W, H, X, Y) stretch and move this game's picture
 alone until it sits under the sheet: width and height in thousandths, the offset in screen units. While one of them is
 chosen the screen shows where the game draws: the edge of its field, the HUD's readouts as boxes, the engine-speed
-bar with its marks, and the line where the race's picture begins. They are kept on
+bar with its marks, the line where the race's picture begins, and the player's car (its rear tyres, body and wing)
+as it sits on a straight in the view the race starts in. They are kept on
 the card with the controls (`.conf/VRACER.CFG`) and leave other games as they are.
 
 To change the controls, choose CONTROLS, the last row of the game's OPTIONS screen, with button 4. It lists the

@@ -187,6 +187,22 @@
  * monitor's 0x117C0000 window. */
 #define PSRAM_CACHED   0x11000000u
 #define PSRAM_UNCACHED 0x15000000u
+
+/* Drop the XIP cache's lines, so that what was just written through the
+ * uncached alias is read back through the cached window.  flash_flush_cache
+ * alone throws away the lines that were WRITTEN through the cached window
+ * and not yet stored, and the SDK's USB monitor keeps its variables there
+ * (0x117C0000): when the monitor was already up (it starts with the first
+ * pictures drawn, so after the calibration screen) the start-up's loads put
+ * its variables back to what the PSRAM last held, and its next call or USB
+ * interrupt faulted (the red LED: pc in the monitor on a wild pointer after
+ * leaving the calibration screen, 2026-12-28; its handler pointer read 0,
+ * 2026-12-14).  So the written lines are stored first. */
+static void psram_flush(void)
+{
+    xip_cache_clean_all();
+    flash_flush_cache();
+}
 #define VR_ROM_OFF     0x000000u   /* 2 MB, big-endian bytes */
 #define VR_ROMW_OFF    0x200000u   /* 2 MB, host-order words */
 #define VR_DRAM_OFF    0x400000u   /* 128 KB, 65536 words */
@@ -1186,7 +1202,7 @@ static int load_rom(void)
      * check, so this boot must refuse it. */
     bytes[0x1234] ^= 0x5Au;
 #endif
-    flash_flush_cache();
+    psram_flush();
 
     s_rom_scan = 0;
     s_rom_scan_bytes = 2166136261u;
@@ -1284,7 +1300,7 @@ static int load_code(void)
         g_error = VR_CODE_MISSING;
         return -1;
     }
-    flash_flush_cache();
+    psram_flush();
     /* The code runs through the cached window; hash it there, not just the
      * bytes the card delivered, so a bad PSRAM write cannot slip through. */
     for (i = 0; i < len; i += ROM_CHUNK) {
@@ -1360,8 +1376,9 @@ void __real_uvm2_options_boot(void);
  * printed overlay.  The edge of the +-127 field, the line between the HUD
  * and the race's picture, the map's box, the boxes of the readouts (the top
  * row: SPD, the speed, TIME, the time, the lap's clock; under it the place,
- * the gear, the finished lap) and the engine-speed bar with its marks at
- * 14,000, 15,000 and 17,000 (draw_hud's places; README, the HUD).  Polylines
+ * the gear, the finished lap), the engine-speed bar with its marks at
+ * 14,000, 15,000 and 17,000 (draw_hud's places; README, the HUD) and the
+ * player's car.  Polylines
  * { n, x, y, ... } in screen units times 127, a 0 at the end. */
 #define SR(v) ((int16_t)((v) * 127))
 #define SR_BOX(x0, x1, y0, y1) 5, SR(x0), SR(y0), SR(x1), SR(y0), SR(x1), SR(y1), SR(x0), SR(y1), SR(x0), SR(y0)
@@ -1378,6 +1395,14 @@ static const int16_t g_stage_ref[] = {
     2, SR(60), SR(84), SR(60), SR(88),
     2, SR(77), SR(82), SR(77), SR(90),
     2, SR(112), SR(82), SR(112), SR(90),
+    /* the player's car in the view the race starts in, on a straight: the
+     * two rear tyres, the body between them and the wing's top edge (the
+     * game's picture at 126 by 108 units a pixel, draw_block.c; centred
+     * and its tyres 4 units taller after photographs of the tube under an
+     * overlay, 2026-12-28) */
+    SR_BOX(-41, -21, -78, -50), SR_BOX(21, 41, -78, -50),
+    SR_BOX(-21, 21, -70, -50),
+    2, SR(-21), SR(-46), SR(21), SR(-46),
     0 };
 
 void uvm2_game_settings(void)
@@ -1667,7 +1692,7 @@ static void machine_init(void)
                 VR_ROM_BYTES,
                 (const uint16_t *)(uintptr_t)(PSRAM_CACHED + VR_ROMW_OFF),
                 (uint16_t *)(uintptr_t)(PSRAM_UNCACHED + VR_DRAM_OFF));
-    flash_flush_cache();
+    psram_flush();
     /* The tables were written through the uncached alias; read them cached. */
     m68k_relocate_tables((void *)(uintptr_t)(PSRAM_CACHED + VR_JUMP_OFF),
                          (void *)(uintptr_t)(PSRAM_CACHED + VR_CYC_OFF));
